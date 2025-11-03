@@ -4,10 +4,11 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Activity, LogOut, DollarSign, Clock, CheckCircle, Plus } from "lucide-react";
+import { Activity, LogOut, DollarSign, Clock, CheckCircle } from "lucide-react";
 import { Link } from "react-router-dom";
+import { AddPrestacionDialog } from "@/components/AddPrestacionDialog";
+import { ImportCSVDialog } from "@/components/ImportCSVDialog";
+import { PrestacionesTable } from "@/components/PrestacionesTable";
 
 interface Prestacion {
   id: string;
@@ -64,19 +65,6 @@ const Dashboard = () => {
   const totalPagado = prestaciones
     .filter((p) => p.estado === "pagada")
     .reduce((sum, p) => sum + Number(p.monto), 0);
-
-  const getEstadoBadge = (estado: string) => {
-    const variants = {
-      pendiente: "warning",
-      bonificada: "secondary",
-      pagada: "success",
-    };
-    return (
-      <Badge variant={variants[estado as keyof typeof variants] as any}>
-        {estado.charAt(0).toUpperCase() + estado.slice(1)}
-      </Badge>
-    );
-  };
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -161,17 +149,17 @@ const Dashboard = () => {
 
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                   <CardTitle>Prestaciones Recientes</CardTitle>
                   <CardDescription>
                     Listado de tus servicios médicos
                   </CardDescription>
                 </div>
-                <Button>
-                  <Plus className="h-4 w-4" />
-                  Nueva Prestación
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <ImportCSVDialog onSuccess={fetchPrestaciones} />
+                  <AddPrestacionDialog onSuccess={fetchPrestaciones} />
+                </div>
               </div>
             </CardHeader>
             <CardContent>
@@ -179,47 +167,8 @@ const Dashboard = () => {
                 <div className="text-center py-8 text-muted-foreground">
                   Cargando prestaciones...
                 </div>
-              ) : prestaciones.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  No hay prestaciones registradas. Agrega tu primera prestación para comenzar.
-                </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Fecha</TableHead>
-                        <TableHead>Institución</TableHead>
-                        <TableHead>Tipo</TableHead>
-                        <TableHead className="text-right">Monto</TableHead>
-                        <TableHead>Estado</TableHead>
-                        <TableHead>Pago Estimado</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {prestaciones.map((prestacion) => (
-                        <TableRow key={prestacion.id}>
-                          <TableCell>
-                            {new Date(prestacion.fecha).toLocaleDateString("es-CL")}
-                          </TableCell>
-                          <TableCell className="font-medium">
-                            {prestacion.institucion}
-                          </TableCell>
-                          <TableCell>{prestacion.tipo_prestacion}</TableCell>
-                          <TableCell className="text-right font-semibold">
-                            ${Number(prestacion.monto).toLocaleString("es-CL")}
-                          </TableCell>
-                          <TableCell>{getEstadoBadge(prestacion.estado)}</TableCell>
-                          <TableCell>
-                            {prestacion.fecha_pago_estimada
-                              ? new Date(prestacion.fecha_pago_estimada).toLocaleDateString("es-CL")
-                              : "-"}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                <PrestacionesTable prestaciones={prestaciones} onUpdate={fetchPrestaciones} />
               )}
             </CardContent>
           </Card>
