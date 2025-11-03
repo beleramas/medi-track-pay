@@ -1,0 +1,36 @@
+import { Button } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
+
+export const CTA = () => {
+  return (
+    <section className="py-20">
+      <div className="container mx-auto px-4">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-hero p-12 lg:p-20 shadow-large">
+          <div className="absolute inset-0 bg-grid-white/10" />
+          
+          <div className="relative text-center space-y-8 max-w-3xl mx-auto">
+            <h2 className="text-4xl lg:text-5xl font-bold text-primary-foreground">
+              Comienza a tener control total de tus ingresos médicos
+            </h2>
+            <p className="text-xl text-primary-foreground/90">
+              Únete a cientos de profesionales que ya confían en BEPAMED para gestionar sus pagos.
+            </p>
+            
+            <div className="flex flex-wrap justify-center gap-4">
+              <Link to="/auth">
+                <Button 
+                  size="xl" 
+                  className="bg-background text-primary hover:bg-background/90 shadow-medium"
+                >
+                  Crear Cuenta Gratis
+                  <ArrowRight />
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
