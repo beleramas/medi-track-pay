@@ -61,6 +61,26 @@ export const AddPrestacionDialog = ({ onSuccess }: AddPrestacionDialogProps) => 
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Usuario no autenticado");
 
+      // Verificar y crear perfil si no existe
+      const { data: existingProfile } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("id", user.id)
+        .single();
+
+      if (!existingProfile) {
+        // Crear perfil si no existe
+        const { error: profileError } = await supabase.from("profiles").insert({
+          id: user.id,
+          email: user.email || "",
+          full_name: user.user_metadata?.full_name || "Usuario",
+        });
+
+        if (profileError) {
+          throw new Error("No se pudo crear el perfil. Por favor, contacta al soporte.");
+        }
+      }
+
       // Insertar en la base de datos
       const { error } = await supabase.from("prestaciones").insert({
         ...data,

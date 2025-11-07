@@ -70,6 +70,26 @@ export const GenerateTestDataDialog = ({ onSuccess }: { onSuccess: () => void })
 
     setLoading(true);
     try {
+      // Verificar y crear perfil si no existe
+      const { data: existingProfile } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("id", user.id)
+        .single();
+
+      if (!existingProfile) {
+        // Crear perfil si no existe
+        const { error: profileError } = await supabase.from("profiles").insert({
+          id: user.id,
+          email: user.email || "",
+          full_name: user.user_metadata?.full_name || "Usuario",
+        });
+
+        if (profileError) {
+          console.error("Error creating profile:", profileError);
+          // Continuar de todas formas, el trigger debería manejarlo
+        }
+      }
       // Generar entre 20 y 30 prestaciones
       const cantidad = 25;
       const prestaciones = [];
