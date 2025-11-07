@@ -17,12 +17,12 @@ export const Navbar = () => {
           </Link>
           
           <div className="flex items-center gap-4">
-            <Link to="/auth">
-              <Button variant="ghost">Iniciar Sesión</Button>
-            </Link>
-            <Link to="/auth">
-              <Button variant="default">Comenzar Gratis</Button>
-            </Link>
+            <Button variant="ghost" asChild>
+              <Link to="/auth">Iniciar Sesión</Link>
+            </Button>
+            <Button variant="default" asChild>
+              <Link to="/auth">Comenzar Gratis</Link>
+            </Button>
           </div>
         </div>
       </div>

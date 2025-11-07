@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { ArrowRight, CheckCircle } from "lucide-react";
 import { Link } from "react-router-dom";
-import heroImage from "@/assets/hero-medical.jpg";
+import { DashboardPreview } from "@/components/DashboardPreview";
 
 export const Hero = () => {
   return (
@@ -39,12 +39,12 @@ export const Hero = () => {
             </div>
 
             <div className="flex flex-wrap gap-4">
-              <Link to="/auth">
-                <Button variant="hero" size="xl" className="group">
+              <Button variant="hero" size="xl" className="group" asChild>
+                <Link to="/auth">
                   Comenzar Ahora
                   <ArrowRight className="group-hover:translate-x-1 transition-transform" />
-                </Button>
-              </Link>
+                </Link>
+              </Button>
               <Button variant="outline" size="xl">
                 Ver Demo
               </Button>
@@ -57,11 +57,7 @@ export const Hero = () => {
 
           <div className="relative">
             <div className="absolute inset-0 bg-gradient-hero opacity-20 blur-3xl rounded-full" />
-            <img
-              src={heroImage}
-              alt="Dashboard médico BEPAMED"
-              className="relative rounded-2xl shadow-large border border-border"
-            />
+            <DashboardPreview />
           </div>
         </div>
       </div>

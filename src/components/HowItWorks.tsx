@@ -1,0 +1,96 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Upload, RefreshCw, BarChart3, CheckCircle2 } from "lucide-react";
+
+const steps = [
+  {
+    step: 1,
+    title: "Registra tus Prestaciones",
+    description: "Agrega tus servicios médicos manualmente o importa desde CSV. Carga rápida y sencilla.",
+    icon: Upload,
+    color: "primary",
+  },
+  {
+    step: 2,
+    title: "Sincroniza Automáticamente",
+    description: "Conecta con clínicas, isapres y bancos para sincronización automática de pagos.",
+    icon: RefreshCw,
+    color: "secondary",
+  },
+  {
+    step: 3,
+    title: "Visualiza y Analiza",
+    description: "Dashboard completo con gráficos, estadísticas y proyecciones de tus ingresos.",
+    icon: BarChart3,
+    color: "primary",
+  },
+  {
+    step: 4,
+    title: "Gestiona tus Finanzas",
+    description: "Reportes profesionales, alertas inteligentes y control total de tu patrimonio.",
+    icon: CheckCircle2,
+    color: "secondary",
+  },
+];
+
+export const HowItWorks = () => {
+  return (
+    <section className="py-20 bg-background">
+      <div className="container mx-auto px-4">
+        <div className="text-center mb-16 space-y-4">
+          <h2 className="text-4xl font-bold">
+            Cómo funciona{" "}
+            <span className="bg-gradient-hero bg-clip-text text-transparent">
+              BEPAMED
+            </span>
+          </h2>
+          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+            En 4 simples pasos, tendrás control total de tus honorarios médicos
+          </p>
+        </div>
+
+        <div className="relative">
+          {/* Línea conectora (desktop) */}
+          <div className="hidden lg:block absolute top-24 left-0 right-0 h-0.5 bg-gradient-hero opacity-20" />
+          
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+            {steps.map((item, index) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.step} className="relative">
+                  <Card className="border-2 hover:shadow-lg transition-all duration-300 hover:-translate-y-2">
+                    <CardHeader>
+                      <div className="flex items-center justify-between mb-4">
+                        <div className={`w-16 h-16 rounded-full bg-gradient-hero flex items-center justify-center shadow-soft text-white font-bold text-xl`}>
+                          {item.step}
+                        </div>
+                        <div className={`w-12 h-12 rounded-lg bg-gradient-hero flex items-center justify-center shadow-soft`}>
+                          <Icon className="h-6 w-6 text-primary-foreground" />
+                        </div>
+                      </div>
+                      <CardTitle className="text-xl">{item.title}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <CardDescription className="text-base">
+                        {item.description}
+                      </CardDescription>
+                    </CardContent>
+                  </Card>
+                  
+                  {/* Flecha conectora (desktop) */}
+                  {index < steps.length - 1 && (
+                    <div className="hidden lg:block absolute top-24 -right-4 z-10">
+                      <div className="w-8 h-8 rounded-full bg-gradient-hero flex items-center justify-center">
+                        <div className="w-0 h-0 border-l-[12px] border-l-primary-foreground border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent"></div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+

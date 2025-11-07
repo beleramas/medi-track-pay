@@ -18,15 +18,16 @@ export const CTA = () => {
             </p>
             
             <div className="flex flex-wrap justify-center gap-4">
-              <Link to="/auth">
-                <Button 
-                  size="xl" 
-                  className="bg-background text-primary hover:bg-background/90 shadow-medium"
-                >
+              <Button 
+                size="xl" 
+                className="bg-background text-primary hover:bg-background/90 shadow-medium"
+                asChild
+              >
+                <Link to="/auth">
                   Crear Cuenta Gratis
                   <ArrowRight />
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </div>
           </div>
         </div>

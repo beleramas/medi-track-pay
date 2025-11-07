@@ -3,12 +3,24 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Activity, LogOut, DollarSign, Clock, CheckCircle } from "lucide-react";
-import { Link } from "react-router-dom";
-import { AddPrestacionDialog } from "@/components/AddPrestacionDialog";
-import { ImportCSVDialog } from "@/components/ImportCSVDialog";
-import { PrestacionesTable } from "@/components/PrestacionesTable";
+import { LogOut } from "lucide-react";
+import { NotificationsBell } from "@/components/NotificationsBell";
+import { PrestacionesTab } from "@/components/PrestacionesTab";
+import { ClinicasTab } from "@/components/ClinicasTab";
+import { PerfilTab } from "@/components/PerfilTab";
+import { CalendarioTab } from "@/components/CalendarioTab";
+import { PrestacionesStats } from "@/components/PrestacionesStats";
+import { DashboardSidebar } from "@/components/DashboardSidebar";
+import { ConexionesTab } from "@/components/ConexionesTab";
+import { BepamedBankTab } from "@/components/BepamedBankTab";
+import { ReportesTab } from "@/components/ReportesTab";
+import {
+  SidebarProvider,
+  SidebarInset,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
+import { Separator } from "@/components/ui/separator";
+import { Link2, BarChart3, Settings } from "lucide-react";
 
 interface Prestacion {
   id: string;
@@ -18,6 +30,7 @@ interface Prestacion {
   monto: number;
   estado: string;
   fecha_pago_estimada: string | null;
+  notas?: string | null;
 }
 
 const Dashboard = () => {
@@ -25,6 +38,8 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const [prestaciones, setPrestaciones] = useState<Prestacion[]>([]);
   const [loadingData, setLoadingData] = useState(true);
+  const [periodoFiltro, setPeriodoFiltro] = useState<string>("all"); // all, month, year
+  const [activeSection, setActiveSection] = useState<string>("prestaciones");
 
   useEffect(() => {
     if (!loading && !user) {
@@ -54,127 +69,112 @@ const Dashboard = () => {
     }
   };
 
-  if (loading || !user) {
-    return null;
+  // Mostrar loading mientras se verifica autenticación
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-muted/30">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Cargando...</p>
+        </div>
+      </div>
+    );
   }
 
-  const totalFacturado = prestaciones.reduce((sum, p) => sum + Number(p.monto), 0);
-  const totalPendiente = prestaciones
-    .filter((p) => p.estado !== "pagada")
-    .reduce((sum, p) => sum + Number(p.monto), 0);
-  const totalPagado = prestaciones
-    .filter((p) => p.estado === "pagada")
-    .reduce((sum, p) => sum + Number(p.monto), 0);
+  // Si no hay usuario, mostrar loading mientras se redirige
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-muted/30">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Cerrando sesión...</p>
+        </div>
+      </div>
+    );
+  }
+
 
   return (
-    <div className="min-h-screen bg-muted/30">
-      <nav className="border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between h-16">
-            <Link to="/" className="flex items-center gap-2">
-              <div className="bg-gradient-hero p-2 rounded-lg shadow-soft">
-                <Activity className="h-5 w-5 text-primary-foreground" />
-              </div>
-              <span className="text-lg font-bold bg-gradient-hero bg-clip-text text-transparent">
-                BEPAMED
-              </span>
-            </Link>
-
+    <SidebarProvider>
+      <DashboardSidebar activeSection={activeSection} onSectionChange={setActiveSection} />
+      <SidebarInset>
+        <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
+          <SidebarTrigger className="-ml-1" />
+          <Separator orientation="vertical" className="mr-2 h-4" />
+          <div className="flex flex-1 items-center justify-between">
+            <div>
+              <h1 className="text-lg font-semibold">
+                {activeSection === "prestaciones" && "Prestaciones"}
+                {activeSection === "estadisticas" && "Estadísticas"}
+                {activeSection === "reportes" && "Reportes"}
+                {activeSection === "conexiones" && "Conexiones"}
+                {activeSection === "clinicas" && "Clínicas"}
+                {activeSection === "calendario" && "Calendario"}
+                {activeSection === "bepamed-bank" && "BEPAMED Bank"}
+                {activeSection === "perfil" && "Perfil"}
+                {activeSection === "ajustes" && "Ajustes"}
+              </h1>
+            </div>
             <div className="flex items-center gap-4">
-              <span className="text-sm text-muted-foreground hidden sm:block">
-                {user.email}
-              </span>
-              <Button variant="ghost" size="sm" onClick={signOut}>
+              <NotificationsBell prestaciones={prestaciones} periodoFiltro={periodoFiltro} />
+              <div className="hidden sm:flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">
+                  {user.email}
+                </span>
+              </div>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={async () => {
+                  await signOut();
+                  navigate("/auth");
+                }}
+              >
                 <LogOut className="h-4 w-4" />
                 <span className="hidden sm:inline">Cerrar Sesión</span>
               </Button>
             </div>
           </div>
-        </div>
-      </nav>
-
-      <main className="container mx-auto px-4 py-8">
-        <div className="space-y-8">
-          <div>
-            <h1 className="text-4xl font-bold mb-2">Dashboard</h1>
-            <p className="text-muted-foreground">
-              Gestiona tus prestaciones y honorarios médicos
-            </p>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-3">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Facturado</CardTitle>
-                <DollarSign className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  ${totalFacturado.toLocaleString("es-CL")}
-                </div>
-                <p className="text-xs text-muted-foreground">Este mes</p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Pendiente de Pago</CardTitle>
-                <Clock className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-warning">
-                  ${totalPendiente.toLocaleString("es-CL")}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {prestaciones.filter((p) => p.estado !== "pagada").length} prestaciones
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Pagado</CardTitle>
-                <CheckCircle className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-success">
-                  ${totalPagado.toLocaleString("es-CL")}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {prestaciones.filter((p) => p.estado === "pagada").length} prestaciones
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                  <CardTitle>Prestaciones Recientes</CardTitle>
-                  <CardDescription>
-                    Listado de tus servicios médicos
-                  </CardDescription>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <ImportCSVDialog onSuccess={fetchPrestaciones} />
-                  <AddPrestacionDialog onSuccess={fetchPrestaciones} />
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {loadingData ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  Cargando prestaciones...
-                </div>
-              ) : (
-                <PrestacionesTable prestaciones={prestaciones} onUpdate={fetchPrestaciones} />
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </main>
-    </div>
+        </header>
+        <main className="flex flex-1 flex-col gap-4 p-4 md:p-6">
+          {activeSection === "prestaciones" && (
+            <PrestacionesTab
+              prestaciones={prestaciones}
+              onUpdate={fetchPrestaciones}
+              periodoFiltro={periodoFiltro}
+              onPeriodoChange={setPeriodoFiltro}
+              loadingData={loadingData}
+            />
+          )}
+          {activeSection === "estadisticas" && (
+            <PrestacionesStats prestaciones={prestaciones} periodoFiltro={periodoFiltro} />
+          )}
+          {activeSection === "reportes" && <ReportesTab />}
+          {activeSection === "conexiones" && <ConexionesTab />}
+          {activeSection === "clinicas" && (
+            <ClinicasTab prestaciones={prestaciones} />
+          )}
+          {activeSection === "calendario" && (
+            <CalendarioTab />
+          )}
+          {activeSection === "bepamed-bank" && (
+            <BepamedBankTab />
+          )}
+          {activeSection === "perfil" && (
+            <PerfilTab />
+          )}
+          {activeSection === "ajustes" && (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <Settings className="h-16 w-16 text-muted-foreground mb-4" />
+              <h2 className="text-2xl font-bold mb-2">Ajustes</h2>
+              <p className="text-muted-foreground max-w-md">
+                Próximamente: Configura tus preferencias y ajustes de la aplicación.
+              </p>
+            </div>
+          )}
+        </main>
+      </SidebarInset>
+    </SidebarProvider>
   );
 };
 
