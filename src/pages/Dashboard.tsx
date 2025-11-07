@@ -98,12 +98,12 @@ const Dashboard = () => {
     <SidebarProvider>
       <DashboardSidebar activeSection={activeSection} onSectionChange={setActiveSection} />
       <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
+        <header className="flex h-14 sm:h-16 shrink-0 items-center gap-1 sm:gap-2 border-b px-3 sm:px-4">
           <SidebarTrigger className="-ml-1" />
-          <Separator orientation="vertical" className="mr-2 h-4" />
-          <div className="flex flex-1 items-center justify-between">
-            <div>
-              <h1 className="text-lg font-semibold">
+          <Separator orientation="vertical" className="mr-1 sm:mr-2 h-4 hidden sm:block" />
+          <div className="flex flex-1 items-center justify-between min-w-0">
+            <div className="min-w-0 flex-1">
+              <h1 className="text-base sm:text-lg font-semibold truncate">
                 {activeSection === "prestaciones" && "Prestaciones"}
                 {activeSection === "estadisticas" && "Estadísticas"}
                 {activeSection === "reportes" && "Reportes"}
@@ -115,28 +115,29 @@ const Dashboard = () => {
                 {activeSection === "ajustes" && "Ajustes"}
               </h1>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
               <NotificationsBell prestaciones={prestaciones} periodoFiltro={periodoFiltro} />
-              <div className="hidden sm:flex items-center gap-2">
-                <span className="text-sm text-muted-foreground">
+              <div className="hidden md:flex items-center gap-2">
+                <span className="text-xs sm:text-sm text-muted-foreground truncate max-w-[120px] lg:max-w-none">
                   {user.email}
                 </span>
               </div>
               <Button 
                 variant="ghost" 
                 size="sm" 
+                className="h-8 w-8 sm:h-9 sm:w-auto sm:px-3"
                 onClick={async () => {
                   await signOut();
                   navigate("/auth");
                 }}
               >
                 <LogOut className="h-4 w-4" />
-                <span className="hidden sm:inline">Cerrar Sesión</span>
+                <span className="hidden sm:inline ml-2">Cerrar Sesión</span>
               </Button>
             </div>
           </div>
         </header>
-        <main className="flex flex-1 flex-col gap-4 p-4 md:p-6">
+        <main className="flex flex-1 flex-col gap-3 sm:gap-4 p-3 sm:p-4 md:p-6 overflow-x-hidden">
           {activeSection === "prestaciones" && (
             <PrestacionesTab
               prestaciones={prestaciones}

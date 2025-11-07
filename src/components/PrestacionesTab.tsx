@@ -172,18 +172,18 @@ export const PrestacionesTab = ({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
         <div>
-          <h2 className="text-2xl font-bold">Prestaciones</h2>
-          <p className="text-muted-foreground">
+          <h2 className="text-xl sm:text-2xl font-bold">Prestaciones</h2>
+          <p className="text-sm sm:text-base text-muted-foreground">
             Gestiona tus prestaciones y honorarios médicos
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-sm font-medium">Período:</label>
+          <label className="text-xs sm:text-sm font-medium whitespace-nowrap">Período:</label>
           <Select value={periodoFiltro} onValueChange={onPeriodoChange}>
-            <SelectTrigger className="w-[140px]">
+            <SelectTrigger className="w-[130px] sm:w-[140px] text-xs sm:text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -196,17 +196,17 @@ export const PrestacionesTab = ({
       </div>
 
       {/* Cards de Resumen */}
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 md:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Facturado</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-xs sm:text-sm font-medium truncate">Total Facturado</CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground flex-shrink-0" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-xl sm:text-2xl font-bold truncate">
               ${totalFacturado.toLocaleString("es-CL")}
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground mt-1">
               {periodoFiltro === "all" ? "Todo el tiempo" : periodoFiltro === "month" ? "Este mes" : "Este año"}
             </p>
           </CardContent>
@@ -214,8 +214,8 @@ export const PrestacionesTab = ({
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pendiente de Pago</CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-xs sm:text-sm font-medium truncate">Pendiente de Pago</CardTitle>
+            <Clock className="h-4 w-4 text-muted-foreground flex-shrink-0" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-warning">
@@ -251,18 +251,18 @@ export const PrestacionesTab = ({
         <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-background">
           <CardHeader>
             <div className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5 text-primary" />
-              <CardTitle>Proyección de Pagos Futuros</CardTitle>
+              <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+              <CardTitle className="text-lg sm:text-xl">Proyección de Pagos Futuros</CardTitle>
             </div>
-            <CardDescription>
+            <CardDescription className="text-sm">
               Ingresos estimados basados en tus prestaciones pendientes
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-6 md:grid-cols-3 mb-6">
+            <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 md:grid-cols-3 mb-4 sm:mb-6">
               <div>
-                <p className="text-sm text-muted-foreground mb-1">Total Proyectado</p>
-                <p className="text-2xl font-bold text-primary">
+                <p className="text-xs sm:text-sm text-muted-foreground mb-1">Total Proyectado</p>
+                <p className="text-xl sm:text-2xl font-bold text-primary truncate">
                   ${proyeccionPagos.total.toLocaleString("es-CL")}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
@@ -270,21 +270,21 @@ export const PrestacionesTab = ({
                 </p>
               </div>
               <div>
-                <p className="text-sm text-muted-foreground mb-1">Próximos 30 días</p>
-                <p className="text-2xl font-bold text-secondary">
+                <p className="text-xs sm:text-sm text-muted-foreground mb-1">Próximos 30 días</p>
+                <p className="text-xl sm:text-2xl font-bold text-secondary truncate">
                   ${proyeccionPagos.proximos30Dias.toLocaleString("es-CL")}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
                   Vencen este mes
                 </p>
               </div>
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Proyección por Mes</p>
-                <div className="space-y-2">
+              <div className="sm:col-span-2 md:col-span-1">
+                <p className="text-xs sm:text-sm text-muted-foreground mb-1">Proyección por Mes</p>
+                <div className="space-y-1.5 sm:space-y-2">
                   {proyeccionPagos.porMes.slice(0, 3).map((mes, idx) => (
-                    <div key={idx} className="flex justify-between items-center text-sm">
-                      <span className="text-muted-foreground capitalize">{mes.fecha}</span>
-                      <span className="font-semibold">${mes.monto.toLocaleString("es-CL")}</span>
+                    <div key={idx} className="flex justify-between items-center text-xs sm:text-sm">
+                      <span className="text-muted-foreground capitalize truncate">{mes.fecha}</span>
+                      <span className="font-semibold ml-2">${mes.monto.toLocaleString("es-CL")}</span>
                     </div>
                   ))}
                 </div>
@@ -295,11 +295,11 @@ export const PrestacionesTab = ({
       )}
 
       <Card id="prestaciones">
-        <CardHeader>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <CardHeader className="pb-3 sm:pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
             <div>
-              <CardTitle>Prestaciones</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-lg sm:text-xl">Prestaciones</CardTitle>
+              <CardDescription className="text-xs sm:text-sm">
                 Listado de tus servicios médicos {filteredPrestaciones.length !== prestaciones.length && `(${filteredPrestaciones.length} de ${prestaciones.length})`}
               </CardDescription>
             </div>
@@ -310,10 +310,10 @@ export const PrestacionesTab = ({
             </div>
           </div>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-3 sm:space-y-4">
           {/* Filtros y búsqueda */}
-          <div className="space-y-4 p-4 bg-muted/50 rounded-lg border">
-            <div className="flex flex-col sm:flex-row gap-4">
+          <div className="space-y-3 sm:space-y-4 p-3 sm:p-4 bg-muted/50 rounded-lg border">
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
               <div className="flex-1 relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input

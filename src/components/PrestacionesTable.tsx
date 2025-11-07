@@ -94,18 +94,18 @@ export const PrestacionesTable = ({ prestaciones, onUpdate }: PrestacionesTableP
 
   return (
     <>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto -mx-3 sm:mx-0">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[40px]"></TableHead>
-              <TableHead>Fecha</TableHead>
-              <TableHead>Institución</TableHead>
-              <TableHead>Tipo</TableHead>
-              <TableHead className="text-right">Monto</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead>Pago Estimado</TableHead>
-              <TableHead className="w-[50px]"></TableHead>
+              <TableHead className="w-[30px] sm:w-[40px]"></TableHead>
+              <TableHead className="min-w-[90px]">Fecha</TableHead>
+              <TableHead className="min-w-[120px] hidden sm:table-cell">Institución</TableHead>
+              <TableHead className="min-w-[100px] hidden md:table-cell">Tipo</TableHead>
+              <TableHead className="text-right min-w-[100px]">Monto</TableHead>
+              <TableHead className="min-w-[90px]">Estado</TableHead>
+              <TableHead className="min-w-[110px] hidden lg:table-cell">Pago Estimado</TableHead>
+              <TableHead className="w-[40px] sm:w-[50px]"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -146,23 +146,31 @@ export const PrestacionesTable = ({ prestaciones, onUpdate }: PrestacionesTableP
                     className="cursor-pointer hover:bg-muted/50"
                     onClick={() => setExpandedRow(isExpanded ? null : prestacion.id)}
                   >
-                    <TableCell className="w-[40px]">
+                    <TableCell className="w-[30px] sm:w-[40px]">
                       {isExpanded ? (
                         <ChevronDown className="h-4 w-4" />
                       ) : (
                         <ChevronRight className="h-4 w-4" />
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="text-xs sm:text-sm">
                       {new Date(prestacion.fecha).toLocaleDateString("es-CL")}
                     </TableCell>
-                    <TableCell className="font-medium">{prestacion.institucion}</TableCell>
-                    <TableCell>{prestacion.tipo_prestacion}</TableCell>
-                    <TableCell className="text-right font-semibold">
+                    <TableCell className="font-medium text-xs sm:text-sm hidden sm:table-cell truncate max-w-[150px]">
+                      {prestacion.institucion}
+                    </TableCell>
+                    <TableCell className="text-xs sm:text-sm hidden md:table-cell truncate max-w-[120px]">
+                      {prestacion.tipo_prestacion}
+                    </TableCell>
+                    <TableCell className="text-right font-semibold text-xs sm:text-sm">
                       ${Number(prestacion.monto).toLocaleString("es-CL")}
                     </TableCell>
-                    <TableCell>{getEstadoBadge(prestacion.estado)}</TableCell>
                     <TableCell>
+                      <div className="scale-90 sm:scale-100 origin-left">
+                        {getEstadoBadge(prestacion.estado)}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-xs sm:text-sm hidden lg:table-cell">
                       {prestacion.fecha_pago_estimada
                         ? new Date(prestacion.fecha_pago_estimada).toLocaleDateString("es-CL")
                         : "-"}

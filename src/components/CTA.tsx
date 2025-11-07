@@ -4,28 +4,28 @@ import { Link } from "react-router-dom";
 
 export const CTA = () => {
   return (
-    <section className="py-20">
-      <div className="container mx-auto px-4">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-hero p-12 lg:p-20 shadow-large">
+    <section className="py-12 sm:py-16 md:py-20">
+      <div className="container mx-auto px-4 sm:px-6">
+        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-hero p-8 sm:p-12 md:p-16 lg:p-20 shadow-large">
           <div className="absolute inset-0 bg-grid-white/10" />
           
-          <div className="relative text-center space-y-8 max-w-3xl mx-auto">
-            <h2 className="text-4xl lg:text-5xl font-bold text-primary-foreground">
+          <div className="relative text-center space-y-6 sm:space-y-8 max-w-3xl mx-auto">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-primary-foreground px-4">
               Comienza a tener control total de tus ingresos médicos
             </h2>
-            <p className="text-xl text-primary-foreground/90">
+            <p className="text-base sm:text-lg md:text-xl text-primary-foreground/90 px-4">
               Únete a cientos de profesionales que ya confían en BEPAMED para gestionar sus pagos.
             </p>
             
-            <div className="flex flex-wrap justify-center gap-4">
+            <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
               <Button 
-                size="xl" 
-                className="bg-background text-primary hover:bg-background/90 shadow-medium"
+                size="lg"
+                className="bg-background text-primary hover:bg-background/90 shadow-medium text-sm sm:text-base w-full sm:w-auto"
                 asChild
               >
                 <Link to="/auth">
                   Crear Cuenta Gratis
-                  <ArrowRight />
+                  <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
             </div>

@@ -34,7 +34,7 @@ interface Prestacion {
   monto: number;
   estado: string;
   fecha_pago_estimada: string | null;
-  notas: string | null;
+  notas?: string | null;
 }
 
 interface EditPrestacionDialogProps {

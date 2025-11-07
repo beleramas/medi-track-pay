@@ -48,12 +48,18 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       });
       
       if (error) {
+        let errorMessage = error.message;
+        
+        if (error.message === "Invalid login credentials") {
+          errorMessage = "Credenciales inválidas. Verifica tu email y contraseña.";
+        } else if (error.message.includes("Email not confirmed") || error.message.includes("Email Not confirmed")) {
+          errorMessage = "Tu email no ha sido confirmado. Por favor, revisa tu bandeja de entrada y haz clic en el enlace de confirmación que enviamos.";
+        }
+        
         toast({
           variant: "destructive",
           title: "Error al iniciar sesión",
-          description: error.message === "Invalid login credentials" 
-            ? "Credenciales inválidas. Verifica tu email y contraseña."
-            : error.message,
+          description: errorMessage,
         });
         return { error };
       }
@@ -102,7 +108,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       toast({
         title: "¡Cuenta creada!",
-        description: "Tu cuenta ha sido creada exitosamente.",
+        description: "Revisa tu email para confirmar tu cuenta. Te enviamos un enlace de confirmación.",
+        duration: 6000,
       });
 
       return { error: null };

@@ -117,42 +117,42 @@ export const DashboardPreview = () => {
         </div>
 
         {/* Contenido del dashboard */}
-        <div className="p-6 bg-gradient-to-br from-muted/30 to-background">
+        <div className="p-4 sm:p-5 md:p-6 bg-gradient-to-br from-muted/30 to-background">
           {/* Header */}
-          <div className="mb-6">
-            <h2 className="text-2xl font-bold mb-2">Dashboard</h2>
-            <p className="text-sm text-muted-foreground">Gestiona tus prestaciones y honorarios médicos</p>
+          <div className="mb-4 sm:mb-5 md:mb-6">
+            <h2 className="text-lg sm:text-xl md:text-2xl font-bold mb-1 sm:mb-2">Dashboard</h2>
+            <p className="text-xs sm:text-sm text-muted-foreground">Gestiona tus prestaciones y honorarios médicos</p>
           </div>
 
           {/* Cards de estadísticas */}
-          <div className="grid grid-cols-3 gap-4 mb-6">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 md:gap-4 mb-4 sm:mb-5 md:mb-6">
             <Card className="border-2">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-xs font-medium">Total Facturado</CardTitle>
-                <DollarSign className="h-4 w-4 text-muted-foreground animate-pulse" />
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 sm:pb-2">
+                <CardTitle className="text-[10px] sm:text-xs font-medium truncate">Total Facturado</CardTitle>
+                <DollarSign className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground animate-pulse flex-shrink-0" />
               </CardHeader>
-              <CardContent>
-                <div className="text-xl font-bold transition-all duration-300">
+              <CardContent className="pt-2 sm:pt-3">
+                <div className="text-sm sm:text-base md:text-xl font-bold transition-all duration-300 truncate">
                   ${animatedCount.total.toLocaleString("es-CL")}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">Este mes</p>
-                <div className="mt-2 h-1 bg-muted rounded-full overflow-hidden">
+                <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1">Este mes</p>
+                <div className="mt-1 sm:mt-2 h-0.5 sm:h-1 bg-muted rounded-full overflow-hidden">
                   <div className="h-full bg-gradient-hero rounded-full animate-pulse" style={{ width: "100%" }} />
                 </div>
               </CardContent>
             </Card>
 
             <Card className="border-2">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-xs font-medium">Pendiente</CardTitle>
-                <Clock className="h-4 w-4 text-warning animate-spin" style={{ animationDuration: "3s" }} />
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 sm:pb-2">
+                <CardTitle className="text-[10px] sm:text-xs font-medium truncate">Pendiente</CardTitle>
+                <Clock className="h-3 w-3 sm:h-4 sm:w-4 text-warning animate-spin flex-shrink-0" style={{ animationDuration: "3s" }} />
               </CardHeader>
-              <CardContent>
-                <div className="text-xl font-bold text-warning transition-all duration-300">
+              <CardContent className="pt-2 sm:pt-3">
+                <div className="text-sm sm:text-base md:text-xl font-bold text-warning transition-all duration-300 truncate">
                   ${animatedCount.pendiente.toLocaleString("es-CL")}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">12 prestaciones</p>
-                <div className="mt-2 h-1 bg-muted rounded-full overflow-hidden">
+                <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1">12 prestaciones</p>
+                <div className="mt-1 sm:mt-2 h-0.5 sm:h-1 bg-muted rounded-full overflow-hidden">
                   <div 
                     className="h-full bg-warning rounded-full transition-all duration-500" 
                     style={{ width: `${(animatedCount.pendiente / previewData.totalFacturado) * 100}%` }} 
@@ -162,16 +162,16 @@ export const DashboardPreview = () => {
             </Card>
 
             <Card className="border-2">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-xs font-medium">Pagado</CardTitle>
-                <CheckCircle className="h-4 w-4 text-success animate-bounce" style={{ animationDuration: "2s" }} />
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 sm:pb-2">
+                <CardTitle className="text-[10px] sm:text-xs font-medium truncate">Pagado</CardTitle>
+                <CheckCircle className="h-3 w-3 sm:h-4 sm:w-4 text-success animate-bounce flex-shrink-0" style={{ animationDuration: "2s" }} />
               </CardHeader>
-              <CardContent>
-                <div className="text-xl font-bold text-success transition-all duration-300">
+              <CardContent className="pt-2 sm:pt-3">
+                <div className="text-sm sm:text-base md:text-xl font-bold text-success transition-all duration-300 truncate">
                   ${animatedCount.pagado.toLocaleString("es-CL")}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">28 prestaciones</p>
-                <div className="mt-2 h-1 bg-muted rounded-full overflow-hidden">
+                <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1">28 prestaciones</p>
+                <div className="mt-1 sm:mt-2 h-0.5 sm:h-1 bg-muted rounded-full overflow-hidden">
                   <div 
                     className="h-full bg-success rounded-full transition-all duration-500" 
                     style={{ width: `${(animatedCount.pagado / previewData.totalFacturado) * 100}%` }} 
