@@ -15,6 +15,7 @@ import { ConexionesTab } from "@/components/ConexionesTab";
 import { BepamedBankTab } from "@/components/BepamedBankTab";
 import { ReportesTab } from "@/components/ReportesTab";
 import { FinanzasTab } from "@/components/FinanzasTab";
+import { AIChat } from "@/components/AIChat";
 import {
   SidebarProvider,
   SidebarInset,
@@ -179,6 +180,7 @@ const Dashboard = () => {
             </div>
           )}
         </main>
+        <AIChat prestaciones={prestaciones} activeSection={activeSection} />
       </SidebarInset>
     </SidebarProvider>
   );
