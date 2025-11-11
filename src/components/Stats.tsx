@@ -1,7 +1,7 @@
 const stats = [
   { value: "500+", label: "Profesionales activos" },
   { value: "$2.5M", label: "Procesados mensualmente" },
-  { value: "15+", label: "Clínicas integradas" },
+  { value: "24/7", label: "Asistente de IA disponible" },
   { value: "99.9%", label: "Disponibilidad" },
 ];
 

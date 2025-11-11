@@ -1,36 +1,36 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { BarChart3, Bell, FileText, TrendingUp, Shield, Zap } from "lucide-react";
+import { BarChart3, Bell, FileText, TrendingUp, Shield, Zap, Bot, Sparkles } from "lucide-react";
 
 const features = [
   {
+    icon: Bot,
+    title: "Asistente de IA",
+    description: "Asistente virtual inteligente que responde todas tus preguntas sobre gestión, finanzas y contabilidad médica. Siempre disponible para ayudarte.",
+  },
+  {
     icon: BarChart3,
-    title: "Dashboard Unificado",
-    description: "Consolida todas tus prestaciones de múltiples clínicas en una vista clara y organizada.",
+    title: "Dashboard Inteligente",
+    description: "Consolida todas tus prestaciones de múltiples clínicas con análisis automático y visualizaciones en tiempo real.",
   },
   {
     icon: TrendingUp,
-    title: "Proyección de Ingresos",
-    description: "Visualiza cuánto vas a recibir y cuándo, con cálculos automáticos basados en tu historial.",
+    title: "Finanzas Automatizadas",
+    description: "Flujo de caja, ingresos vs egresos, impuestos y proyecciones calculados automáticamente con IA.",
   },
   {
     icon: Bell,
     title: "Alertas Inteligentes",
-    description: "Recibe notificaciones cuando tus prestaciones cambien de estado o se acerque un pago.",
+    description: "Notificaciones automáticas cuando tus prestaciones cambien de estado o se acerque un pago importante.",
   },
   {
     icon: FileText,
-    title: "Carga Simplificada",
-    description: "Sube tus datos manualmente o importa archivos CSV de forma rápida y segura.",
+    title: "Gestión Simplificada",
+    description: "Carga manual o importa desde CSV. El asistente de IA te guía en cada paso del proceso.",
   },
   {
     icon: Shield,
     title: "Seguridad Garantizada",
     description: "Tus datos están protegidos con encriptación de nivel bancario y cumplimiento HIPAA.",
-  },
-  {
-    icon: Zap,
-    title: "Actualizaciones en Tiempo Real",
-    description: "Información siempre actualizada sobre el estado de tus pagos y prestaciones.",
   },
 ];
 
@@ -39,14 +39,17 @@ export const Features = () => {
     <section className="py-12 sm:py-16 md:py-20 bg-muted/50">
       <div className="container mx-auto px-4 sm:px-6">
         <div className="text-center mb-10 sm:mb-12 md:mb-16 space-y-3 sm:space-y-4">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold px-4">
-            Todo lo que necesitas para{" "}
-            <span className="bg-gradient-hero bg-clip-text text-transparent">
-              gestionar tus honorarios
-            </span>
-          </h2>
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <Sparkles className="h-5 w-5 text-primary" />
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold px-4">
+              Potenciado por{" "}
+              <span className="bg-gradient-hero bg-clip-text text-transparent">
+                Inteligencia Artificial
+              </span>
+            </h2>
+          </div>
           <p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto px-4">
-            Una plataforma completa diseñada específicamente para profesionales de la salud.
+            Un SaaS acelerado con IA que transforma cómo gestionas tus honorarios médicos y finanzas. Tu asistente virtual siempre está listo para ayudarte.
           </p>
         </div>
 

@@ -1,33 +1,34 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Upload, RefreshCw, BarChart3, CheckCircle2 } from "lucide-react";
+import { Upload, Bot, BarChart3, Sparkles } from "lucide-react";
+import { ChatAnimation } from "@/components/ChatAnimation";
 
 const steps = [
   {
     step: 1,
     title: "Registra tus Prestaciones",
-    description: "Agrega tus servicios médicos manualmente o importa desde CSV. Carga rápida y sencilla.",
+    description: "Agrega tus servicios médicos manualmente o importa desde CSV. Tu asistente de IA te guía en cada paso.",
     icon: Upload,
     color: "primary",
   },
   {
     step: 2,
-    title: "Sincroniza Automáticamente",
-    description: "Conecta con clínicas, isapres y bancos para sincronización automática de pagos.",
-    icon: RefreshCw,
+    title: "Consulta a tu Asistente de IA",
+    description: "Pregunta lo que necesites sobre gestión, finanzas o contabilidad. Obtén respuestas instantáneas y contextuales.",
+    icon: Bot,
     color: "secondary",
   },
   {
     step: 3,
-    title: "Visualiza y Analiza",
-    description: "Dashboard completo con gráficos, estadísticas y proyecciones de tus ingresos.",
+    title: "Visualiza con IA",
+    description: "Dashboard inteligente con análisis automático, gráficos de flujo de caja y proyecciones financieras.",
     icon: BarChart3,
     color: "primary",
   },
   {
     step: 4,
-    title: "Gestiona tus Finanzas",
-    description: "Reportes profesionales, alertas inteligentes y control total de tu patrimonio.",
-    icon: CheckCircle2,
+    title: "Gestiona Automáticamente",
+    description: "Finanzas, impuestos e ingresos calculados automáticamente. Tu asistente te ayuda a tomar mejores decisiones.",
+    icon: Sparkles,
     color: "secondary",
   },
 ];
@@ -38,14 +39,19 @@ export const HowItWorks = () => {
       <div className="container mx-auto px-4 sm:px-6">
         <div className="text-center mb-10 sm:mb-12 md:mb-16 space-y-3 sm:space-y-4">
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold px-4">
-            Cómo funciona{" "}
+            Cómo funciona tu{" "}
             <span className="bg-gradient-hero bg-clip-text text-transparent">
-              BEPAMED
+              Asistente de IA
             </span>
           </h2>
           <p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto px-4">
-            En 4 simples pasos, tendrás control total de tus honorarios médicos
+            En 4 simples pasos, tu asistente de IA te ayuda a gestionar todas tus necesidades financieras y contables
           </p>
+        </div>
+
+        {/* Animación del chat */}
+        <div className="mb-12 sm:mb-16">
+          <ChatAnimation />
         </div>
 
         <div className="relative">

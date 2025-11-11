@@ -1,7 +1,8 @@
 import { Button } from "@/components/ui/button";
-import { ArrowRight, CheckCircle } from "lucide-react";
+import { ArrowRight, CheckCircle, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { DashboardPreview } from "@/components/DashboardPreview";
+import { Badge } from "@/components/ui/badge";
 
 export const Hero = () => {
   return (
@@ -12,29 +13,42 @@ export const Hero = () => {
         <div className="grid lg:grid-cols-2 gap-8 sm:gap-10 lg:gap-12 items-center">
           <div className="space-y-6 sm:space-y-8">
             <div className="space-y-3 sm:space-y-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Badge className="bg-gradient-hero text-primary-foreground px-3 py-1">
+                  <Sparkles className="h-3 w-3 mr-1" />
+                  SaaS Acelerado con IA
+                </Badge>
+              </div>
               <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold leading-tight">
-                Transparencia total en tus{" "}
+                Tu{" "}
                 <span className="bg-gradient-hero bg-clip-text text-transparent">
-                  pagos médicos
+                  asistente de IA
                 </span>
+                {" "}para gestión y finanzas médicas
               </h1>
               <p className="text-base sm:text-lg md:text-xl text-muted-foreground">
-                La plataforma que necesitas para tener trazabilidad completa de tus honorarios médicos en múltiples clínicas y aseguradoras.
+                BEPAMED es un SaaS potenciado por inteligencia artificial que te ayuda a gestionar tus honorarios médicos, finanzas y contabilidad con un asistente virtual siempre disponible.
               </p>
             </div>
 
             <div className="space-y-2 sm:space-y-3">
               <div className="flex items-start sm:items-center gap-2 sm:gap-3">
                 <CheckCircle className="h-4 w-4 sm:h-5 sm:w-5 text-secondary mt-0.5 sm:mt-0 flex-shrink-0" />
-                <span className="text-sm sm:text-base text-foreground">Visualiza todas tus prestaciones en un solo lugar</span>
+                <span className="text-sm sm:text-base text-foreground">
+                  <strong>Asistente de IA:</strong> Pregunta lo que necesites y obtén respuestas instantáneas sobre tu gestión
+                </span>
               </div>
               <div className="flex items-start sm:items-center gap-2 sm:gap-3">
                 <CheckCircle className="h-4 w-4 sm:h-5 sm:w-5 text-secondary mt-0.5 sm:mt-0 flex-shrink-0" />
-                <span className="text-sm sm:text-base text-foreground">Proyección de pagos futuros en tiempo real</span>
+                <span className="text-sm sm:text-base text-foreground">
+                  <strong>Gestión inteligente:</strong> Dashboard completo con análisis automático de tus prestaciones y finanzas
+                </span>
               </div>
               <div className="flex items-start sm:items-center gap-2 sm:gap-3">
                 <CheckCircle className="h-4 w-4 sm:h-5 sm:w-5 text-secondary mt-0.5 sm:mt-0 flex-shrink-0" />
-                <span className="text-sm sm:text-base text-foreground">Alertas automáticas de cambios de estado</span>
+                <span className="text-sm sm:text-base text-foreground">
+                  <strong>Finanzas automatizadas:</strong> Flujo de caja, impuestos e ingresos calculados automáticamente
+                </span>
               </div>
             </div>
 

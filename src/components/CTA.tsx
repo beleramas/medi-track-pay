@@ -11,10 +11,10 @@ export const CTA = () => {
           
           <div className="relative text-center space-y-6 sm:space-y-8 max-w-3xl mx-auto">
             <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-primary-foreground px-4">
-              Comienza a tener control total de tus ingresos médicos
+              Comienza con tu asistente de IA para gestión médica
             </h2>
             <p className="text-base sm:text-lg md:text-xl text-primary-foreground/90 px-4">
-              Únete a cientos de profesionales que ya confían en BEPAMED para gestionar sus pagos.
+              Únete a profesionales que ya confían en BEPAMED, el SaaS acelerado con IA que transforma cómo gestionas tus finanzas médicas.
             </p>
             
             <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
