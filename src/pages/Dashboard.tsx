@@ -14,6 +14,7 @@ import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { ConexionesTab } from "@/components/ConexionesTab";
 import { BepamedBankTab } from "@/components/BepamedBankTab";
 import { ReportesTab } from "@/components/ReportesTab";
+import { FinanzasTab } from "@/components/FinanzasTab";
 import {
   SidebarProvider,
   SidebarInset,
@@ -110,6 +111,7 @@ const Dashboard = () => {
                 {activeSection === "conexiones" && "Conexiones"}
                 {activeSection === "clinicas" && "Clínicas"}
                 {activeSection === "calendario" && "Calendario"}
+                {activeSection === "finanzas" && "Finanzas y Contabilidad"}
                 {activeSection === "bepamed-bank" && "BEPAMED Bank"}
                 {activeSection === "perfil" && "Perfil"}
                 {activeSection === "ajustes" && "Ajustes"}
@@ -157,6 +159,9 @@ const Dashboard = () => {
           )}
           {activeSection === "calendario" && (
             <CalendarioTab />
+          )}
+          {activeSection === "finanzas" && (
+            <FinanzasTab prestaciones={prestaciones} />
           )}
           {activeSection === "bepamed-bank" && (
             <BepamedBankTab />

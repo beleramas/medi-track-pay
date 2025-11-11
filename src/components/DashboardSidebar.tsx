@@ -11,7 +11,7 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
 } from "@/components/ui/sidebar";
-import { Activity, FileText, Building2, BarChart3, Calendar, User, DollarSign, Link2, FileBarChart, Settings, CreditCard } from "lucide-react";
+import { Activity, FileText, Building2, BarChart3, Calendar, User, DollarSign, Link2, FileBarChart, Settings, CreditCard, Calculator } from "lucide-react";
 import { Link } from "react-router-dom";
 
 interface DashboardSidebarProps {
@@ -63,6 +63,11 @@ const menuItems = [
   {
     title: "Servicios",
     items: [
+      {
+        title: "Finanzas y Contabilidad",
+        icon: Calculator,
+        value: "finanzas",
+      },
       {
         title: "BEPAMED Bank",
         icon: CreditCard,
