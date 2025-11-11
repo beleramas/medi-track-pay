@@ -192,6 +192,15 @@ export const ChatAnimation = () => {
     return () => clearInterval(resetTimer);
   }, []);
 
+  // Asegurar que siempre haya un set válido
+  if (!currentSet || currentSet.length === 0) {
+    return (
+      <div className="relative w-full max-w-2xl mx-auto my-8 p-8 bg-muted/50 rounded-xl border-2 border-border text-center">
+        <p className="text-muted-foreground">Cargando animación del chat...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="relative w-full max-w-2xl mx-auto my-8">
       {/* Mockup del chat */}
