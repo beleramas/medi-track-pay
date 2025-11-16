@@ -1,73 +1,85 @@
-# Welcome to your Lovable project
+# BEPAMED - SaaS de Gestión Médica con IA
 
-## Project info
+**BEPAMED** es una plataforma SaaS potenciada por inteligencia artificial diseñada para profesionales de la salud en Chile. Permite gestionar honorarios médicos, finanzas y contabilidad de manera centralizada y automatizada.
 
-**URL**: https://lovable.dev/projects/aec717ea-ed6e-4d9b-b23e-47e9fb30468f
+## 🚀 Inicio Rápido
 
-## How can I edit this code?
-
-There are several ways of editing your application.
-
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/aec717ea-ed6e-4d9b-b23e-47e9fb30468f) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
+```bash
+# Clonar el repositorio
 git clone <YOUR_GIT_URL>
+cd medi-track-pay
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+# Instalar dependencias
+npm install
 
-# Step 3: Install the necessary dependencies.
-npm i
+# Configurar variables de entorno
+cp .env.example .env.local
+# Editar .env.local con tus credenciales de Supabase
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# Iniciar servidor de desarrollo
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+El servidor estará disponible en `http://localhost:8081`
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## 📚 Documentación
 
-**Use GitHub Codespaces**
+- **[DOCUMENTATION.md](./DOCUMENTATION.md)** - Documentación técnica completa
+- **[ARCHITECTURE.md](./ARCHITECTURE.md)** - Arquitectura y mapa de estructura
+- **[DEPLOYMENT.md](./DEPLOYMENT.md)** - Guía de deployment
+- **[AI_CHAT_SETUP.md](./AI_CHAT_SETUP.md)** - Configuración del chat de IA
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+## 🛠 Stack Tecnológico
 
-## What technologies are used for this project?
+- **Frontend**: React 18 + TypeScript + Vite
+- **UI**: Tailwind CSS + shadcn/ui
+- **Backend**: Supabase (PostgreSQL + Auth + RLS)
+- **Charts**: Recharts
+- **Routing**: React Router DOM
+- **State Management**: TanStack Query + React Context
+- **AI**: OpenAI API (opcional)
 
-This project is built with:
+## ✨ Características Principales
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+- ✅ **Asistente de IA**: Chat integrado para consultas sobre gestión y finanzas
+- ✅ **Gestión de Prestaciones**: Registro y seguimiento de servicios médicos
+- ✅ **Dashboard Inteligente**: Visualizaciones en tiempo real
+- ✅ **Finanzas y Contabilidad**: Flujo de caja, ingresos/egresos, impuestos
+- ✅ **Calendario Médico**: Agenda y gestión de citas
+- ✅ **Reportes**: Generación y exportación de reportes contables
+- ✅ **Responsive Design**: Optimizado para desktop, tablet y móvil
 
-## How can I deploy this project?
+## 📦 Estructura del Proyecto
 
-Simply open [Lovable](https://lovable.dev/projects/aec717ea-ed6e-4d9b-b23e-47e9fb30468f) and click on Share -> Publish.
+```
+src/
+├── components/     # Componentes React
+├── pages/         # Páginas principales
+├── hooks/         # Custom hooks
+├── integrations/   # Integraciones (Supabase)
+└── lib/           # Utilidades
+```
 
-## Can I connect a custom domain to my Lovable project?
+Ver [ARCHITECTURE.md](./ARCHITECTURE.md) para más detalles.
 
-Yes, you can!
+## 🔧 Scripts Disponibles
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+```bash
+npm run dev        # Servidor de desarrollo
+npm run build      # Build de producción
+npm run preview    # Preview del build
+npm run lint       # Ejecutar linter
+```
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+## 🚀 Deployment
+
+El proyecto está configurado para deployment automático en Vercel. Ver [DEPLOYMENT.md](./DEPLOYMENT.md) para instrucciones detalladas.
+
+## 📝 Licencia
+
+Proyecto privado - Todos los derechos reservados
+
+---
+
+**Versión**: 1.0.0  
+**Última actualización**: Diciembre 2024
