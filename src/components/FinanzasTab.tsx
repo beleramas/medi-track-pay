@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -24,6 +24,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface Prestacion {
   id: string;
@@ -79,7 +80,7 @@ const chartConfig = {
 export const FinanzasTab = ({ prestaciones }: FinanzasTabProps) => {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [periodoFiltro, setPeriodoFiltro] = useState<string>("year");
+  const [periodoFiltro, setPeriodoFiltro] = useState<string>("all");
   const [egresos, setEgresos] = useState<Egreso[]>([]);
   const [showAddEgreso, setShowAddEgreso] = useState(false);
   const [newEgreso, setNewEgreso] = useState({
@@ -89,6 +90,53 @@ export const FinanzasTab = ({ prestaciones }: FinanzasTabProps) => {
     monto: "",
     tipo: "gasto" as "gasto" | "impuesto" | "inversion",
   });
+  const [datosSII, setDatosSII] = useState<{
+    facturasEmitidas?: any[];
+    facturasRecibidas?: any[];
+    boletasEmitidas?: any[];
+    boletasRecibidas?: any[];
+  } | null>(null);
+
+  // Cargar datos del SII sincronizados
+  useEffect(() => {
+    const cargarDatosSII = () => {
+      if (user) {
+        const stored = localStorage.getItem(`sii_sync_data_${user.id}`);
+        if (stored) {
+          try {
+            const parsed = JSON.parse(stored);
+            console.log("📥 FinanzasTab: Cargando datos del SII desde localStorage:", {
+              facturasEmitidas: parsed.facturasEmitidas?.length || 0,
+              facturasRecibidas: parsed.facturasRecibidas?.length || 0,
+              boletasEmitidas: parsed.boletasEmitidas?.length || 0,
+              boletasRecibidas: parsed.boletasRecibidas?.length || 0,
+            });
+            
+            setDatosSII({
+              facturasEmitidas: parsed.facturasEmitidas || [],
+              facturasRecibidas: parsed.facturasRecibidas || [],
+              boletasEmitidas: parsed.boletasEmitidas || [],
+              boletasRecibidas: parsed.boletasRecibidas || [],
+            });
+            
+            console.log("✅ FinanzasTab: Datos del SII cargados correctamente");
+          } catch (e) {
+            console.error("❌ FinanzasTab: Error loading SII data:", e);
+          }
+        } else {
+          console.log("⚠️ FinanzasTab: No hay datos del SII en localStorage");
+        }
+      }
+    };
+
+    // Cargar inmediatamente
+    cargarDatosSII();
+
+    // Recargar cada 2 segundos para detectar cambios después de sincronizar
+    const interval = setInterval(cargarDatosSII, 2000);
+
+    return () => clearInterval(interval);
+  }, [user]);
 
   // Cargar egresos desde localStorage (en producción debería ser desde Supabase)
   useMemo(() => {
@@ -112,7 +160,7 @@ export const FinanzasTab = ({ prestaciones }: FinanzasTabProps) => {
     }
   };
 
-  // Calcular ingresos desde prestaciones pagadas
+  // Calcular ingresos desde prestaciones pagadas + facturas/boletas emitidas del SII
   const ingresos = useMemo(() => {
     const now = new Date();
     let prestacionesFiltradas = prestaciones.filter((p) => p.estado === "pagada");
@@ -129,10 +177,56 @@ export const FinanzasTab = ({ prestaciones }: FinanzasTabProps) => {
       );
     }
 
-    return prestacionesFiltradas.reduce((sum, p) => sum + Number(p.monto), 0);
-  }, [prestaciones, periodoFiltro]);
+    const ingresosPrestaciones = prestacionesFiltradas.reduce((sum, p) => sum + Number(p.monto), 0);
 
-  // Calcular egresos filtrados
+    // Sumar facturas y boletas emitidas del SII
+    let ingresosSII = 0;
+    if (datosSII) {
+      const parseAmount = (amount: string | number | undefined): number => {
+        if (!amount) return 0;
+        if (typeof amount === 'number') return amount;
+        // Remover puntos, espacios y convertir a número
+        const cleaned = String(amount).replace(/[.\s]/g, '').replace(',', '.');
+        return parseFloat(cleaned) || 0;
+      };
+
+      const parseDate = (dateStr: string | undefined): Date | null => {
+        if (!dateStr) return null;
+        const date = new Date(dateStr);
+        return isNaN(date.getTime()) ? null : date;
+      };
+
+      const filterByPeriod = (date: Date | null): boolean => {
+        if (!date) return false;
+        if (periodoFiltro === "month") {
+          const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+          return date >= startOfMonth;
+        } else if (periodoFiltro === "year") {
+          const startOfYear = new Date(now.getFullYear(), 0, 1);
+          return date >= startOfYear;
+        }
+        return true; // "all"
+      };
+
+      // Facturas emitidas
+      if (datosSII.facturasEmitidas) {
+        ingresosSII += datosSII.facturasEmitidas
+          .filter(f => filterByPeriod(parseDate(f.fecha || f.Fecha)))
+          .reduce((sum, f) => sum + parseAmount(f.total || f.Total), 0);
+      }
+
+      // Boletas emitidas
+      if (datosSII.boletasEmitidas) {
+        ingresosSII += datosSII.boletasEmitidas
+          .filter(b => filterByPeriod(parseDate(b.fecha || b.Fecha)))
+          .reduce((sum, b) => sum + parseAmount(b.total || b.Total), 0);
+      }
+    }
+
+    return ingresosPrestaciones + ingresosSII;
+  }, [prestaciones, periodoFiltro, datosSII]);
+
+  // Calcular egresos filtrados (incluyendo facturas/boletas recibidas del SII)
   const egresosFiltrados = useMemo(() => {
     const now = new Date();
     let filtrados = egresos;
@@ -145,8 +239,118 @@ export const FinanzasTab = ({ prestaciones }: FinanzasTabProps) => {
       filtrados = filtrados.filter((e) => new Date(e.fecha) >= startOfYear);
     }
 
-    return filtrados;
-  }, [egresos, periodoFiltro]);
+    // Agregar facturas y boletas recibidas del SII como egresos
+    const egresosSII: Egreso[] = [];
+    if (datosSII) {
+      const parseAmount = (amount: string | number | undefined): number => {
+        if (!amount) return 0;
+        if (typeof amount === 'number') return amount;
+        const cleaned = String(amount).replace(/[.\s]/g, '').replace(',', '.');
+        return parseFloat(cleaned) || 0;
+      };
+
+      const parseDate = (dateStr: string | undefined): Date | null => {
+        if (!dateStr) return null;
+        const date = new Date(dateStr);
+        return isNaN(date.getTime()) ? null : date;
+      };
+
+      const filterByPeriod = (date: Date | null): boolean => {
+        // Si no hay fecha, incluir siempre (para datos del SII que pueden no tener fecha exacta)
+        if (!date) return true;
+        
+        if (periodoFiltro === "month") {
+          const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+          return date >= startOfMonth;
+        } else if (periodoFiltro === "year") {
+          const startOfYear = new Date(now.getFullYear(), 0, 1);
+          return date >= startOfYear;
+        }
+        // "all" incluye todo
+        return true;
+      };
+
+      // Facturas recibidas
+      if (datosSII.facturasRecibidas && datosSII.facturasRecibidas.length > 0) {
+        console.log(`📦 FinanzasTab: Procesando ${datosSII.facturasRecibidas.length} facturas recibidas del SII`);
+        datosSII.facturasRecibidas.forEach((f, idx) => {
+          let fecha = parseDate(f.fecha || f.Fecha);
+          
+          // Si no hay fecha, usar la fecha actual o una fecha reciente
+          if (!fecha) {
+            fecha = new Date(); // Usar fecha actual si no hay fecha
+            console.log(`⚠️ Factura recibida ${idx} sin fecha, usando fecha actual`);
+          }
+          
+          // Agregar si pasa el filtro (filterByPeriod ya maneja 'all' y fechas null)
+          if (filterByPeriod(fecha)) {
+            const descripcion = f.tipo_documento || 
+                               f.razon_social || 
+                               f['Razón Social'] || 
+                               `Factura ${f.folio || f.Folio || idx + 1}`;
+            const cantidad = f.cantidad ? ` (${f.cantidad} documentos)` : '';
+            const monto = parseAmount(f.total || f.Total);
+            
+            console.log(`✅ Agregando factura recibida ${idx}: ${descripcion} - $${monto.toLocaleString('es-CL')}`);
+            
+            egresosSII.push({
+              id: `sii_factura_recibida_${idx}`,
+              fecha: fecha.toISOString().split('T')[0],
+              categoria: 'Factura Recibida',
+              descripcion: `${descripcion}${cantidad}`,
+              monto: monto,
+              tipo: 'gasto',
+            });
+          } else {
+            console.log(`⏭️ Factura recibida ${idx} fuera del período filtrado`);
+          }
+        });
+        console.log(`✅ Total facturas recibidas agregadas a egresos: ${egresosSII.filter(e => e.id.startsWith('sii_factura_recibida')).length}`);
+      }
+
+      // Boletas recibidas
+      if (datosSII.boletasRecibidas && datosSII.boletasRecibidas.length > 0) {
+        console.log(`📦 FinanzasTab: Procesando ${datosSII.boletasRecibidas.length} boletas recibidas del SII`);
+        datosSII.boletasRecibidas.forEach((b, idx) => {
+          let fecha = parseDate(b.fecha || b.Fecha);
+          
+          // Si no hay fecha, usar la fecha actual
+          if (!fecha) {
+            fecha = new Date();
+            console.log(`⚠️ Boleta recibida ${idx} sin fecha, usando fecha actual`);
+          }
+          
+          // Agregar si pasa el filtro (filterByPeriod ya maneja 'all' y fechas null)
+          if (filterByPeriod(fecha)) {
+            const descripcion = b.tipo_documento || 
+                               b.descripcion || 
+                               b.Descripción || 
+                               b.servicio || 
+                               `Boleta ${b.folio || b.Folio || idx + 1}`;
+            const cantidad = b.cantidad ? ` (${b.cantidad} documentos)` : '';
+            const monto = parseAmount(b.total || b.Total);
+            
+            console.log(`✅ Agregando boleta recibida ${idx}: ${descripcion} - $${monto.toLocaleString('es-CL')}`);
+            
+            egresosSII.push({
+              id: `sii_boleta_recibida_${idx}`,
+              fecha: fecha.toISOString().split('T')[0],
+              categoria: 'Boleta Recibida',
+              descripcion: `${descripcion}${cantidad}`,
+              monto: monto,
+              tipo: 'gasto',
+            });
+          } else {
+            console.log(`⏭️ Boleta recibida ${idx} fuera del período filtrado`);
+          }
+        });
+      }
+    }
+
+    const totalEgresos = [...filtrados, ...egresosSII];
+    console.log(`📊 FinanzasTab: Total egresos calculados: ${totalEgresos.length} (${filtrados.length} manuales + ${egresosSII.length} del SII)`);
+    return totalEgresos;
+  }, [egresos, periodoFiltro, datosSII]);
 
   // Calcular totales
   const totalEgresos = useMemo(() => {
@@ -170,6 +374,159 @@ export const FinanzasTab = ({ prestaciones }: FinanzasTabProps) => {
     return ingresos * tasaImpuestos;
   }, [ingresos]);
 
+  // Datos para gráficos de RCV (Registro de Compras y Ventas)
+  const datosRCVMensual = useMemo(() => {
+    if (!datosSII) return [];
+    
+    const parseAmount = (amount: string | number | undefined): number => {
+      if (!amount) return 0;
+      if (typeof amount === 'number') return amount;
+      const cleaned = String(amount).replace(/[.\s]/g, '').replace(',', '.');
+      return parseFloat(cleaned) || 0;
+    };
+
+    const parseDate = (dateStr: string | undefined): Date | null => {
+      if (!dateStr) return null;
+      const date = new Date(dateStr);
+      return isNaN(date.getTime()) ? null : date;
+    };
+
+    // Obtener los últimos 3 meses
+    const ahora = new Date();
+    const meses: Array<{ mes: number; año: number; mesKey: string; mesLabel: string }> = [];
+    for (let i = 0; i < 3; i++) {
+      const fecha = new Date(ahora.getFullYear(), ahora.getMonth() - i, 1);
+      const mesKey = format(fecha, "yyyy-MM");
+      const mesLabel = format(fecha, "MMM yyyy", { locale: es });
+      meses.push({
+        mes: fecha.getMonth() + 1,
+        año: fecha.getFullYear(),
+        mesKey,
+        mesLabel,
+      });
+    }
+
+    return meses.map(({ mesKey, mesLabel }) => {
+      // Ventas (Emitidas): Facturas + Boletas emitidas
+      let ventas = 0;
+      if (datosSII.facturasEmitidas) {
+        ventas += datosSII.facturasEmitidas
+          .filter(f => {
+            const fecha = parseDate(f.fecha || f.Fecha);
+            return fecha && format(fecha, "yyyy-MM") === mesKey;
+          })
+          .reduce((sum, f) => sum + parseAmount(f.total || f.Total), 0);
+      }
+      if (datosSII.boletasEmitidas) {
+        ventas += datosSII.boletasEmitidas
+          .filter(b => {
+            const fecha = parseDate(b.fecha || b.Fecha);
+            return fecha && format(fecha, "yyyy-MM") === mesKey;
+          })
+          .reduce((sum, b) => sum + parseAmount(b.total || b.Total), 0);
+      }
+
+      // Compras (Recibidas): Facturas + Boletas recibidas
+      let compras = 0;
+      if (datosSII.facturasRecibidas) {
+        compras += datosSII.facturasRecibidas
+          .filter(f => {
+            const fecha = parseDate(f.fecha || f.Fecha);
+            return fecha && format(fecha, "yyyy-MM") === mesKey;
+          })
+          .reduce((sum, f) => sum + parseAmount(f.total || f.Total), 0);
+      }
+      if (datosSII.boletasRecibidas) {
+        compras += datosSII.boletasRecibidas
+          .filter(b => {
+            const fecha = parseDate(b.fecha || b.Fecha);
+            return fecha && format(fecha, "yyyy-MM") === mesKey;
+          })
+          .reduce((sum, b) => sum + parseAmount(b.total || b.Total), 0);
+      }
+
+      return {
+        mes: mesLabel,
+        "Ventas (Emitidas)": ventas,
+        "Compras (Recibidas)": compras,
+      };
+    }).reverse(); // Ordenar cronológicamente
+  }, [datosSII]);
+
+  // Datos para distribución de ventas (por tipo de documento)
+  const datosDistribucionVentas = useMemo(() => {
+    if (!datosSII) return [];
+    
+    const parseAmount = (amount: string | number | undefined): number => {
+      if (!amount) return 0;
+      if (typeof amount === 'number') return amount;
+      const cleaned = String(amount).replace(/[.\s]/g, '').replace(',', '.');
+      return parseFloat(cleaned) || 0;
+    };
+
+    const distribucion: Record<string, number> = {};
+
+    // Facturas emitidas
+    if (datosSII.facturasEmitidas) {
+      datosSII.facturasEmitidas.forEach(f => {
+        const tipo = f.tipo_documento || 'Factura';
+        const monto = parseAmount(f.total || f.Total);
+        distribucion[tipo] = (distribucion[tipo] || 0) + monto;
+      });
+    }
+
+    // Boletas emitidas
+    if (datosSII.boletasEmitidas) {
+      datosSII.boletasEmitidas.forEach(b => {
+        const tipo = b.tipo_documento || 'Boleta';
+        const monto = parseAmount(b.total || b.Total);
+        distribucion[tipo] = (distribucion[tipo] || 0) + monto;
+      });
+    }
+
+    return Object.entries(distribucion).map(([name, value]) => ({
+      name: name.length > 20 ? name.substring(0, 20) + '...' : name,
+      value,
+    }));
+  }, [datosSII]);
+
+  // Datos para distribución de compras (por tipo de documento)
+  const datosDistribucionCompras = useMemo(() => {
+    if (!datosSII) return [];
+    
+    const parseAmount = (amount: string | number | undefined): number => {
+      if (!amount) return 0;
+      if (typeof amount === 'number') return amount;
+      const cleaned = String(amount).replace(/[.\s]/g, '').replace(',', '.');
+      return parseFloat(cleaned) || 0;
+    };
+
+    const distribucion: Record<string, number> = {};
+
+    // Facturas recibidas
+    if (datosSII.facturasRecibidas) {
+      datosSII.facturasRecibidas.forEach(f => {
+        const tipo = f.tipo_documento || 'Factura';
+        const monto = parseAmount(f.total || f.Total);
+        distribucion[tipo] = (distribucion[tipo] || 0) + monto;
+      });
+    }
+
+    // Boletas recibidas
+    if (datosSII.boletasRecibidas) {
+      datosSII.boletasRecibidas.forEach(b => {
+        const tipo = b.tipo_documento || 'Boleta';
+        const monto = parseAmount(b.total || b.Total);
+        distribucion[tipo] = (distribucion[tipo] || 0) + monto;
+      });
+    }
+
+    return Object.entries(distribucion).map(([name, value]) => ({
+      name: name.length > 20 ? name.substring(0, 20) + '...' : name,
+      value,
+    }));
+  }, [datosSII]);
+
   // Datos para gráfico de flujo de caja mensual
   const datosFlujoCaja = useMemo(() => {
     const now = new Date();
@@ -190,7 +547,7 @@ export const FinanzasTab = ({ prestaciones }: FinanzasTabProps) => {
       const mesKey = format(mes, "yyyy-MM");
       const mesLabel = format(mes, "MMM yyyy", { locale: es });
 
-      // Ingresos del mes
+      // Ingresos del mes (prestaciones + facturas/boletas emitidas del SII)
       const ingresosMes = prestaciones
         .filter((p) => {
           if (p.estado !== "pagada") return false;
@@ -199,21 +556,95 @@ export const FinanzasTab = ({ prestaciones }: FinanzasTabProps) => {
         })
         .reduce((sum, p) => sum + Number(p.monto), 0);
 
-      // Egresos del mes
+      // Sumar ingresos del SII del mes
+      let ingresosSIIDelMes = 0;
+      if (datosSII) {
+        const parseAmount = (amount: string | number | undefined): number => {
+          if (!amount) return 0;
+          if (typeof amount === 'number') return amount;
+          const cleaned = String(amount).replace(/[.\s]/g, '').replace(',', '.');
+          return parseFloat(cleaned) || 0;
+        };
+
+        const parseDate = (dateStr: string | undefined): Date | null => {
+          if (!dateStr) return null;
+          const date = new Date(dateStr);
+          return isNaN(date.getTime()) ? null : date;
+        };
+
+        // Facturas emitidas del mes
+        if (datosSII.facturasEmitidas) {
+          ingresosSIIDelMes += datosSII.facturasEmitidas
+            .filter(f => {
+              const fecha = parseDate(f.fecha || f.Fecha);
+              return fecha && format(fecha, "yyyy-MM") === mesKey;
+            })
+            .reduce((sum, f) => sum + parseAmount(f.total || f.Total), 0);
+        }
+
+        // Boletas emitidas del mes
+        if (datosSII.boletasEmitidas) {
+          ingresosSIIDelMes += datosSII.boletasEmitidas
+            .filter(b => {
+              const fecha = parseDate(b.fecha || b.Fecha);
+              return fecha && format(fecha, "yyyy-MM") === mesKey;
+            })
+            .reduce((sum, b) => sum + parseAmount(b.total || b.Total), 0);
+        }
+      }
+
+      // Egresos del mes (egresos manuales + facturas/boletas recibidas del SII)
       const egresosMes = egresos
         .filter((e) => format(new Date(e.fecha), "yyyy-MM") === mesKey)
         .reduce((sum, e) => sum + Number(e.monto), 0);
 
+      // Sumar egresos del SII del mes
+      let egresosSIIDelMes = 0;
+      if (datosSII) {
+        const parseAmount = (amount: string | number | undefined): number => {
+          if (!amount) return 0;
+          if (typeof amount === 'number') return amount;
+          const cleaned = String(amount).replace(/[.\s]/g, '').replace(',', '.');
+          return parseFloat(cleaned) || 0;
+        };
+
+        const parseDate = (dateStr: string | undefined): Date | null => {
+          if (!dateStr) return null;
+          const date = new Date(dateStr);
+          return isNaN(date.getTime()) ? null : date;
+        };
+
+        // Facturas recibidas del mes
+        if (datosSII.facturasRecibidas) {
+          egresosSIIDelMes += datosSII.facturasRecibidas
+            .filter(f => {
+              const fecha = parseDate(f.fecha || f.Fecha);
+              return fecha && format(fecha, "yyyy-MM") === mesKey;
+            })
+            .reduce((sum, f) => sum + parseAmount(f.total || f.Total), 0);
+        }
+
+        // Boletas recibidas del mes
+        if (datosSII.boletasRecibidas) {
+          egresosSIIDelMes += datosSII.boletasRecibidas
+            .filter(b => {
+              const fecha = parseDate(b.fecha || b.Fecha);
+              return fecha && format(fecha, "yyyy-MM") === mesKey;
+            })
+            .reduce((sum, b) => sum + parseAmount(b.total || b.Total), 0);
+        }
+      }
+
       return {
         mes: mesLabel,
-        ingresos: ingresosMes,
-        egresos: egresosMes,
-        flujo: ingresosMes - egresosMes,
+        ingresos: ingresosMes + ingresosSIIDelMes,
+        egresos: egresosMes + egresosSIIDelMes,
+        flujo: (ingresosMes + ingresosSIIDelMes) - (egresosMes + egresosSIIDelMes),
       };
     });
 
     return datos;
-  }, [prestaciones, egresos, periodoFiltro]);
+  }, [prestaciones, egresos, periodoFiltro, datosSII]);
 
   // Datos para gráfico de ingresos vs egresos
   const datosIngresosEgresos = useMemo(() => {
@@ -442,6 +873,9 @@ export const FinanzasTab = ({ prestaciones }: FinanzasTabProps) => {
           <TabsTrigger value="flujo">Flujo de Caja</TabsTrigger>
           <TabsTrigger value="ingresos-egresos">Ingresos vs Egresos</TabsTrigger>
           <TabsTrigger value="impuestos">Impuestos</TabsTrigger>
+          {datosSII && (datosSII.facturasEmitidas?.length || datosSII.facturasRecibidas?.length || datosSII.boletasEmitidas?.length || datosSII.boletasRecibidas?.length) && (
+            <TabsTrigger value="rcv">Registro Compras y Ventas</TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="flujo" className="space-y-4">
@@ -617,14 +1051,287 @@ export const FinanzasTab = ({ prestaciones }: FinanzasTabProps) => {
             </Card>
           </div>
         </TabsContent>
+
+        {/* Tab de Registro de Compras y Ventas (RCV) */}
+        {datosSII && (datosSII.facturasEmitidas?.length || datosSII.facturasRecibidas?.length || datosSII.boletasEmitidas?.length || datosSII.boletasRecibidas?.length) && (
+          <TabsContent value="rcv" className="space-y-4">
+            {/* Gráfico: Emitidas vs Recibidas por Mes */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Compras vs Ventas por Mes</CardTitle>
+                <CardDescription>
+                  Comparación mensual de documentos emitidos (ventas) y recibidos (compras)
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ChartContainer config={chartConfig} className="h-[400px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={datosRCVMensual} margin={{ top: 20, right: 30, left: 20, bottom: 80 }}>
+                      <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                      <XAxis
+                        dataKey="mes"
+                        tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
+                        angle={-45}
+                        textAnchor="end"
+                        height={80}
+                      />
+                      <YAxis
+                        tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
+                        tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
+                      />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <Legend />
+                      <Bar dataKey="Ventas (Emitidas)" fill={COLORS.success} name="Ventas (Emitidas)" />
+                      <Bar dataKey="Compras (Recibidas)" fill={COLORS.warning} name="Compras (Recibidas)" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ChartContainer>
+              </CardContent>
+            </Card>
+
+            {/* Gráfico: Distribución por Tipo de Documento */}
+            <div className="grid gap-4 md:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Distribución de Ventas</CardTitle>
+                  <CardDescription>
+                    Facturas y boletas emitidas por tipo
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ChartContainer config={chartConfig} className="h-[300px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={datosDistribucionVentas}
+                          cx="50%"
+                          cy="50%"
+                          labelLine={false}
+                          label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                          outerRadius={80}
+                          fill="#8884d8"
+                          dataKey="value"
+                        >
+                          {datosDistribucionVentas.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={[COLORS.success, "#22c55e", "#16a34a"][index % 3]} />
+                          ))}
+                        </Pie>
+                        <ChartTooltip content={<ChartTooltipContent />} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </ChartContainer>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Distribución de Compras</CardTitle>
+                  <CardDescription>
+                    Facturas y boletas recibidas por tipo
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ChartContainer config={chartConfig} className="h-[300px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={datosDistribucionCompras}
+                          cx="50%"
+                          cy="50%"
+                          labelLine={false}
+                          label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                          outerRadius={80}
+                          fill="#8884d8"
+                          dataKey="value"
+                        >
+                          {datosDistribucionCompras.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={[COLORS.warning, "#f59e0b", "#d97706"][index % 3]} />
+                          ))}
+                        </Pie>
+                        <ChartTooltip content={<ChartTooltipContent />} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </ChartContainer>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Gráfico: Tendencia de Compras vs Ventas */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Tendencia de Compras vs Ventas</CardTitle>
+                <CardDescription>
+                  Evolución temporal de compras y ventas
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ChartContainer config={chartConfig} className="h-[400px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={datosRCVMensual} margin={{ top: 20, right: 30, left: 20, bottom: 80 }}>
+                      <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                      <XAxis
+                        dataKey="mes"
+                        tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
+                        angle={-45}
+                        textAnchor="end"
+                        height={80}
+                      />
+                      <YAxis
+                        tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
+                        tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
+                      />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <Legend />
+                      <Line
+                        type="monotone"
+                        dataKey="Ventas (Emitidas)"
+                        stroke={COLORS.success}
+                        strokeWidth={2}
+                        name="Ventas (Emitidas)"
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="Compras (Recibidas)"
+                        stroke={COLORS.warning}
+                        strokeWidth={2}
+                        name="Compras (Recibidas)"
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </ChartContainer>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
       </Tabs>
+
+      {/* Registro de Ingresos del SII */}
+      {(datosSII?.facturasEmitidas && datosSII.facturasEmitidas.length > 0) ||
+       (datosSII?.boletasEmitidas && datosSII.boletasEmitidas.length > 0) ? (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <ArrowUpCircle className="h-5 w-5 text-success" />
+              <CardTitle>Ingresos del SII (Facturas y Boletas Emitidas)</CardTitle>
+            </div>
+            <CardDescription>
+              Documentos emitidos sincronizados desde el SII
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ScrollArea className="h-[300px]">
+              <div className="space-y-2">
+                {/* Facturas Emitidas */}
+                {datosSII.facturasEmitidas && datosSII.facturasEmitidas.map((factura: any, idx: number) => {
+                  const parseAmount = (amount: string | number | undefined): number => {
+                    if (!amount) return 0;
+                    if (typeof amount === 'number') return amount;
+                    const cleaned = String(amount).replace(/[.\s]/g, '').replace(',', '.');
+                    return parseFloat(cleaned) || 0;
+                  };
+                  const monto = parseAmount(factura.total || factura.Total);
+                  const fecha = factura.Fecha || (factura.fecha ? new Date(factura.fecha).toLocaleDateString('es-CL') : 'Sin fecha');
+                  return (
+                    <div key={`factura_emitida_${idx}`} className="flex items-center justify-between p-3 rounded-lg border bg-muted/50">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <FileText className="h-4 w-4 text-success" />
+                          <span className="font-semibold">{factura.tipo_documento || 'Factura Emitida'}</span>
+                          {factura.cantidad && (
+                            <span className="text-xs px-2 py-1 rounded bg-success/20 text-success">
+                              {factura.cantidad} docs
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {fecha}
+                          {factura.monto_neto && ` | Neto: $${typeof factura.monto_neto === 'number' ? factura.monto_neto.toLocaleString('es-CL') : factura.monto_neto}`}
+                        </p>
+                        {factura.iva_recuperable && (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            IVA: ${typeof factura.iva_recuperable === 'number' ? factura.iva_recuperable.toLocaleString('es-CL') : factura.iva_recuperable}
+                          </p>
+                        )}
+                      </div>
+                      <div className="text-right">
+                        <p className="text-lg font-bold text-success">
+                          ${monto.toLocaleString("es-CL")}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+                {/* Boletas Emitidas */}
+                {datosSII.boletasEmitidas && datosSII.boletasEmitidas.map((boleta: any, idx: number) => {
+                  const parseAmount = (amount: string | number | undefined): number => {
+                    if (!amount) return 0;
+                    if (typeof amount === 'number') return amount;
+                    const cleaned = String(amount).replace(/[.\s]/g, '').replace(',', '.');
+                    return parseFloat(cleaned) || 0;
+                  };
+                  const monto = parseAmount(boleta.total || boleta.Total);
+                  const fecha = boleta.Fecha || (boleta.fecha ? new Date(boleta.fecha).toLocaleDateString('es-CL') : 'Sin fecha');
+                  const iva = boleta.iva || boleta.iva_recuperable || 0;
+                  return (
+                    <div key={`boleta_emitida_${idx}`} className="flex items-center justify-between p-3 rounded-lg border bg-muted/50">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <Receipt className="h-4 w-4 text-success" />
+                          <span className="font-semibold">{boleta.tipo_documento || 'Boleta Emitida'}</span>
+                          {boleta.cantidad && (
+                            <span className="text-xs px-2 py-1 rounded bg-success/20 text-success">
+                              {boleta.cantidad} docs
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {fecha}
+                          {boleta.monto_neto && ` | Neto: $${typeof boleta.monto_neto === 'number' ? boleta.monto_neto.toLocaleString('es-CL') : boleta.monto_neto}`}
+                        </p>
+                        {iva > 0 && (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            IVA: ${typeof iva === 'number' ? iva.toLocaleString('es-CL') : iva}
+                          </p>
+                        )}
+                      </div>
+                      <div className="text-right">
+                        <p className="text-lg font-bold text-success">
+                          ${monto.toLocaleString("es-CL")}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </ScrollArea>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* Debug info - solo en desarrollo */}
+      {process.env.NODE_ENV === 'development' && datosSII && (
+        <Card className="bg-muted/50">
+          <CardHeader>
+            <CardTitle className="text-sm">Debug: Datos del SII cargados</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-xs space-y-1">
+              <p>Facturas Emitidas: {datosSII.facturasEmitidas?.length || 0}</p>
+              <p>Facturas Recibidas: {datosSII.facturasRecibidas?.length || 0}</p>
+              <p>Boletas Emitidas: {datosSII.boletasEmitidas?.length || 0}</p>
+              <p>Boletas Recibidas: {datosSII.boletasRecibidas?.length || 0}</p>
+              <p>Total Egresos (incluyendo SII): {egresosFiltrados.length}</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Lista de Egresos */}
       <Card>
         <CardHeader>
           <CardTitle>Registro de Egresos</CardTitle>
           <CardDescription>
-            Lista de todos tus gastos, impuestos e inversiones
+            Lista de todos tus gastos, impuestos e inversiones {datosSII && (datosSII.facturasRecibidas?.length || datosSII.boletasRecibidas?.length) ? `(incluye ${(datosSII.facturasRecibidas?.length || 0) + (datosSII.boletasRecibidas?.length || 0)} facturas y boletas recibidas del SII)` : ''}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -633,32 +1340,50 @@ export const FinanzasTab = ({ prestaciones }: FinanzasTabProps) => {
               No hay egresos registrados. Agrega tu primer egreso para comenzar.
             </div>
           ) : (
-            <div className="space-y-2">
-              {egresosFiltrados.map((egreso) => (
-                <div
-                  key={egreso.id}
-                  className="flex items-center justify-between p-3 rounded-lg border bg-muted/50"
-                >
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold">{egreso.categoria}</span>
-                      <span className="text-xs px-2 py-1 rounded bg-muted">
-                        {egreso.tipo}
-                      </span>
+            <ScrollArea className="h-[400px]">
+              <div className="space-y-2">
+                {egresosFiltrados.map((egreso) => (
+                  <div
+                    key={egreso.id}
+                    className="flex items-center justify-between p-3 rounded-lg border bg-muted/50"
+                  >
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        {egreso.id.startsWith('sii_') ? (
+                          egreso.categoria.includes('Factura') ? (
+                            <FileText className="h-4 w-4 text-warning" />
+                          ) : (
+                            <Receipt className="h-4 w-4 text-warning" />
+                          )
+                        ) : (
+                          <ArrowDownCircle className="h-4 w-4 text-warning" />
+                        )}
+                        <span className="font-semibold">{egreso.categoria}</span>
+                        {!egreso.id.startsWith('sii_') && (
+                          <span className="text-xs px-2 py-1 rounded bg-muted">
+                            {egreso.tipo}
+                          </span>
+                        )}
+                        {egreso.id.startsWith('sii_') && (
+                          <span className="text-xs px-2 py-1 rounded bg-warning/20 text-warning">
+                            SII
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm text-muted-foreground">{egreso.descripcion}</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {format(new Date(egreso.fecha), "dd/MM/yyyy", { locale: es })}
+                      </p>
                     </div>
-                    <p className="text-sm text-muted-foreground">{egreso.descripcion}</p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {format(new Date(egreso.fecha), "dd/MM/yyyy", { locale: es })}
-                    </p>
+                    <div className="text-right">
+                      <p className="text-lg font-bold text-warning">
+                        ${egreso.monto.toLocaleString("es-CL")}
+                      </p>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <p className="text-lg font-bold text-warning">
-                      ${egreso.monto.toLocaleString("es-CL")}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            </ScrollArea>
           )}
         </CardContent>
       </Card>

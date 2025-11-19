@@ -4,10 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CreditCard, Save } from "lucide-react";
+import { CreditCard, Save, Building2, Home, FileText, Receipt } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface ProfileData {
   full_name: string;
@@ -32,10 +33,28 @@ export const PerfilTab = () => {
     specialty: "",
     datos_bancarios: {},
   });
+  const [datosSII, setDatosSII] = useState<{
+    actividadesEconomicas?: any[];
+    bienesRaices?: any[];
+    facturasEmitidas?: any[];
+    facturasRecibidas?: any[];
+    boletasEmitidas?: any[];
+    boletasRecibidas?: any[];
+    fecha_sincronizacion?: string;
+  } | null>(null);
 
   useEffect(() => {
     if (user) {
       fetchProfile();
+      // Cargar datos del SII sincronizados
+      const stored = localStorage.getItem(`sii_sync_data_${user.id}`);
+      if (stored) {
+        try {
+          setDatosSII(JSON.parse(stored));
+        } catch (e) {
+          console.error("Error loading SII data:", e);
+        }
+      }
     }
   }, [user]);
 
@@ -290,6 +309,140 @@ export const PerfilTab = () => {
           </Button>
         </CardContent>
       </Card>
+
+      {/* Datos del SII */}
+      {datosSII ? (
+        <div className="space-y-4">
+          {/* Actividades Económicas - Siempre mostrar */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <Building2 className="h-5 w-5" />
+                <CardTitle>Actividades Económicas</CardTitle>
+              </div>
+              <CardDescription>
+                {datosSII.actividadesEconomicas && datosSII.actividadesEconomicas.length > 0
+                  ? `${datosSII.actividadesEconomicas.length} actividad(es) registrada(s) en el SII`
+                  : "No hay actividades económicas registradas en el SII"}
+                {datosSII.fecha_sincronizacion && (
+                  <span className="block mt-1 text-xs">
+                    Última sincronización: {new Date(datosSII.fecha_sincronizacion).toLocaleString('es-CL')}
+                  </span>
+                )}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {datosSII.actividadesEconomicas && datosSII.actividadesEconomicas.length > 0 ? (
+                <ScrollArea className="h-[300px]">
+                  <div className="space-y-3">
+                    {datosSII.actividadesEconomicas.map((actividad: any, idx: number) => (
+                      <div key={idx} className="p-3 bg-muted/50 rounded-lg border">
+                        <div className="font-medium text-sm mb-2">
+                          {actividad.actividad || actividad.Actividad || 'N/A'}
+                        </div>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs text-muted-foreground">
+                          <div>
+                            <span className="font-medium">Código:</span> {actividad.codigo || actividad.Código || 'N/A'}
+                          </div>
+                          <div>
+                            <span className="font-medium">Categoría:</span> {actividad.categoria_tributaria || actividad['Categoría tributaria'] || 'N/A'}
+                          </div>
+                          <div>
+                            <span className="font-medium">Afecta IVA:</span> {actividad.afecta_iva || actividad['Afecta IVA'] || 'N/A'}
+                          </div>
+                          <div>
+                            <span className="font-medium">Desde:</span> {actividad.a_partir_de || actividad['A partir de'] || 'N/A'}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+              ) : (
+                <p className="text-sm text-muted-foreground text-center py-8">
+                  No tienes actividades económicas registradas en el SII.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Bienes Raíces - Siempre mostrar */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <Home className="h-5 w-5" />
+                <CardTitle>Bienes Raíces</CardTitle>
+              </div>
+              <CardDescription>
+                {datosSII.bienesRaices && datosSII.bienesRaices.length > 0
+                  ? `${datosSII.bienesRaices.length} propiedad(es) registrada(s) en el SII`
+                  : "No hay bienes raíces registrados en el SII"}
+                {datosSII.fecha_sincronizacion && (
+                  <span className="block mt-1 text-xs">
+                    Última sincronización: {new Date(datosSII.fecha_sincronizacion).toLocaleString('es-CL')}
+                  </span>
+                )}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {datosSII.bienesRaices && datosSII.bienesRaices.length > 0 ? (
+                <ScrollArea className="h-[300px]">
+                  <div className="space-y-3">
+                    {datosSII.bienesRaices.map((bien: any, idx: number) => (
+                      <div key={idx} className="p-3 bg-muted/50 rounded-lg border">
+                        <div className="font-medium text-sm mb-2">
+                          Rol: {bien.rol || bien.Rol || 'N/A'}
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-muted-foreground">
+                          {bien.comuna || bien.Comuna ? (
+                            <div>
+                              <span className="font-medium">Comuna:</span> {bien.comuna || bien.Comuna}
+                            </div>
+                          ) : null}
+                          {bien.direccion || bien.Dirección ? (
+                            <div>
+                              <span className="font-medium">Dirección:</span> {bien.direccion || bien.Dirección}
+                            </div>
+                          ) : null}
+                          {bien.destino || bien.Destino ? (
+                            <div>
+                              <span className="font-medium">Destino:</span> {bien.destino || bien.Destino}
+                            </div>
+                          ) : null}
+                          {bien.cuotas_vencidas_por_pagar || bien['Cuotas Vencidas por pagar'] ? (
+                            <div>
+                              <span className="font-medium">Cuotas Vencidas:</span> {bien.cuotas_vencidas_por_pagar || bien['Cuotas Vencidas por pagar']}
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+              ) : (
+                <p className="text-sm text-muted-foreground text-center py-8">
+                  No tienes bienes raíces registrados en el SII.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
+        </div>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>Datos del SII</CardTitle>
+            <CardDescription>
+              Sincroniza tus datos desde la sección "Conexiones"
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground text-center py-4">
+              No hay datos sincronizados del SII. Ve a "Conexiones" y haz clic en "Sincronizar datos" para extraer tu información.
+            </p>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 };

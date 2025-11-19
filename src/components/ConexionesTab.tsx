@@ -23,6 +23,14 @@ interface Conexion {
   descripcion: string;
   conectado: boolean;
   icon: any;
+  sessionId?: string;
+  userInfo?: {
+    nombre?: string;
+    rut?: string;
+    rutCompleto?: string;
+    domicilio?: string;
+    correo?: string;
+  };
 }
 
 const proveedores: Conexion[] = [
@@ -56,6 +64,8 @@ export const ConexionesTab = () => {
   const [conexiones, setConexiones] = useState<Conexion[]>(proveedores);
   const [dialogOpen, setDialogOpen] = useState<string | null>(null);
   const [credentials, setCredentials] = useState<Record<string, { usuario: string; password: string }>>({});
+  const [connecting, setConnecting] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState<string | null>(null);
 
   const getProveedor = (id: string) => conexiones.find((p) => p.id === id);
 
@@ -73,7 +83,7 @@ export const ConexionesTab = () => {
     setDialogOpen(null);
   };
 
-  const handleConnect = (id: string) => {
+  const handleConnect = async (id: string) => {
     const creds = credentials[id];
     if (!creds || !creds.usuario || !creds.password) {
       toast({
@@ -84,12 +94,75 @@ export const ConexionesTab = () => {
       return;
     }
 
-    // Simular conexión (en producción esto haría una llamada API)
+    // Si es SII, usar conexión real
+    if (id === "sii") {
+      setConnecting(id);
+      try {
+        const { connectToSII } = await import("@/lib/sii-api");
+        const response = await connectToSII({
+          rut: creds.usuario,
+          claveTributaria: creds.password,
+        });
+
+        if (response.success && response.data?.authenticated) {
+          setConexiones((prev) =>
+            prev.map((conn) => 
+              conn.id === id 
+                ? { 
+                    ...conn, 
+                    conectado: true,
+                    sessionId: response.data?.sessionId,
+                    userInfo: response.data?.userInfo,
+                  } 
+                : conn
+            )
+          );
+
+          // Guardar en Supabase (TODO: implementar)
+          // Por ahora guardamos en localStorage
+          if (user) {
+            const stored = localStorage.getItem(`conexiones_${user.id}`) || "{}";
+            const conexionesGuardadas = JSON.parse(stored);
+            conexionesGuardadas[id] = {
+              conectado: true,
+              fecha_conexion: new Date().toISOString(),
+              sessionId: response.data?.sessionId,
+              userInfo: response.data?.userInfo,
+              credenciales: {
+                usuario: creds.usuario,
+                password: creds.password,
+              },
+            };
+            localStorage.setItem(`conexiones_${user.id}`, JSON.stringify(conexionesGuardadas));
+          }
+
+          toast({
+            title: "¡Conexión exitosa!",
+            description: `Te has conectado exitosamente al SII${response.data?.userInfo?.nombre ? ` - ${response.data.userInfo.nombre}` : ''}`,
+          });
+
+          handleCloseDialog();
+        } else {
+          throw new Error(response.error || response.message || "Error al conectar");
+        }
+      } catch (error: any) {
+        console.error("Error al conectar con SII:", error);
+        toast({
+          variant: "destructive",
+          title: "Error de conexión",
+          description: error.message || "No se pudo conectar con el SII. Verifica tus credenciales.",
+        });
+      } finally {
+        setConnecting(null);
+      }
+      return;
+    }
+
+    // Para otros proveedores, mantener comportamiento simulado por ahora
     setConexiones((prev) =>
       prev.map((conn) => (conn.id === id ? { ...conn, conectado: true } : conn))
     );
 
-    // Guardar en localStorage (en producción sería en la BD)
     if (user) {
       const stored = localStorage.getItem(`conexiones_${user.id}`) || "{}";
       const conexionesGuardadas = JSON.parse(stored);
@@ -106,6 +179,128 @@ export const ConexionesTab = () => {
     });
 
     handleCloseDialog();
+  };
+
+  const handleSync = async (id: string) => {
+    if (id !== "sii") return;
+
+    let creds = credentials[id] || { usuario: "", password: "" };
+    const conexion = getProveedor(id);
+    
+    if (!creds.usuario || !creds.password) {
+      // Intentar obtener credenciales guardadas
+      if (user) {
+        const stored = localStorage.getItem(`conexiones_${user.id}`);
+        if (stored) {
+          const conexionesGuardadas = JSON.parse(stored);
+          if (conexionesGuardadas[id]?.credenciales) {
+            creds = {
+              usuario: conexionesGuardadas[id].credenciales.usuario,
+              password: conexionesGuardadas[id].credenciales.password,
+            };
+          }
+        }
+      }
+      
+      if (!creds.usuario || !creds.password) {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "No se encontraron credenciales. Por favor reconecta al SII.",
+        });
+        return;
+      }
+    }
+
+    setSyncing(id);
+    console.log("🔄 Iniciando sincronización con SII...");
+    console.log("📝 RUT:", creds.usuario);
+    try {
+      const { syncSIIData } = await import("@/lib/sii-api");
+      console.log("📡 Llamando a syncSIIData...");
+      const response = await syncSIIData({
+        rut: creds.usuario,
+        claveTributaria: creds.password,
+      }, conexion?.sessionId);
+      console.log("📥 Respuesta recibida del servidor");
+
+      if (response.success) {
+        console.log("📊 Respuesta completa del servidor:", response);
+        console.log("📋 Datos extraídos:", {
+          actividadesEconomicas: response.data?.actividadesEconomicas?.length || 0,
+          bienesRaices: response.data?.bienesRaices?.length || 0,
+          facturasEmitidas: response.data?.facturasEmitidas?.length || 0,
+          facturasRecibidas: response.data?.facturasRecibidas?.length || 0,
+          boletasEmitidas: response.data?.boletasEmitidas?.length || 0,
+          boletasRecibidas: response.data?.boletasRecibidas?.length || 0,
+        });
+        
+        const secciones = [];
+        if (response.data?.actividadesEconomicas && response.data.actividadesEconomicas.length > 0) {
+          secciones.push(`${response.data.actividadesEconomicas.length} Actividades Económicas`);
+        }
+        if (response.data?.bienesRaices && response.data.bienesRaices.length > 0) {
+          secciones.push(`${response.data.bienesRaices.length} Bienes Raíces`);
+        }
+        const totalDocumentos = 
+          (response.data?.facturasEmitidas?.length || 0) +
+          (response.data?.facturasRecibidas?.length || 0) +
+          (response.data?.boletasEmitidas?.length || 0) +
+          (response.data?.boletasRecibidas?.length || 0);
+        if (totalDocumentos > 0) {
+          secciones.push(`${totalDocumentos} documentos RCV`);
+        }
+        
+        // Guardar datos sincronizados en localStorage para que PerfilTab pueda accederlos
+        if (user) {
+          const datosParaGuardar = {
+            actividadesEconomicas: response.data?.actividadesEconomicas || [],
+            bienesRaices: response.data?.bienesRaices || [],
+            facturasEmitidas: response.data?.facturasEmitidas || [],
+            facturasRecibidas: response.data?.facturasRecibidas || [],
+            boletasEmitidas: response.data?.boletasEmitidas || [],
+            boletasRecibidas: response.data?.boletasRecibidas || [],
+            fecha_sincronizacion: new Date().toISOString(),
+          };
+          
+          console.log("💾 Guardando datos en localStorage:", {
+            actividadesEconomicas: datosParaGuardar.actividadesEconomicas.length,
+            bienesRaices: datosParaGuardar.bienesRaices.length,
+            facturasEmitidas: datosParaGuardar.facturasEmitidas.length,
+            facturasRecibidas: datosParaGuardar.facturasRecibidas.length,
+            boletasEmitidas: datosParaGuardar.boletasEmitidas.length,
+            boletasRecibidas: datosParaGuardar.boletasRecibidas.length,
+          });
+          
+          localStorage.setItem(
+            `sii_sync_data_${user.id}`,
+            JSON.stringify(datosParaGuardar)
+          );
+          
+          console.log("✅ Datos guardados en localStorage correctamente");
+        }
+        
+        toast({
+          title: "¡Sincronización exitosa!",
+          description: secciones.length > 0 ? `Se han extraído: ${secciones.join(', ')}` : 'Sincronización completada',
+        });
+        console.log("✅ Sincronización completada. Datos disponibles en:", {
+          perfil: "Sección Perfil",
+          finanzas: "Sección Finanzas y Contabilidad"
+        });
+      } else {
+        throw new Error(response.error || response.message || "Error al sincronizar");
+      }
+    } catch (error: any) {
+      console.error("Error al sincronizar con SII:", error);
+      toast({
+        variant: "destructive",
+        title: "Error de sincronización",
+        description: error.message || "No se pudo sincronizar con el SII. Verifica tu conexión.",
+      });
+    } finally {
+      setSyncing(null);
+    }
   };
 
   const handleDisconnect = (id: string) => {
@@ -139,6 +334,8 @@ export const ConexionesTab = () => {
           prev.map((conn) => ({
             ...conn,
             conectado: conexionesGuardadas[conn.id]?.conectado || false,
+            sessionId: conexionesGuardadas[conn.id]?.sessionId,
+            userInfo: conexionesGuardadas[conn.id]?.userInfo,
           }))
         );
       }
@@ -201,22 +398,85 @@ export const ConexionesTab = () => {
               </CardHeader>
               <CardContent>
                 <CardDescription className="mb-4">{proveedor.descripcion}</CardDescription>
+                
+                {/* Mostrar información del usuario si está conectado */}
+                {proveedor.conectado && proveedor.userInfo && (
+                  <div className="mb-4 p-3 bg-muted/50 rounded-lg space-y-2">
+                    <p className="text-sm font-semibold text-foreground">Información conectada:</p>
+                    {proveedor.userInfo.nombre && (
+                      <div className="flex items-start gap-2 text-sm">
+                        <span className="text-muted-foreground min-w-[80px]">Nombre:</span>
+                        <span className="font-medium flex-1">{proveedor.userInfo.nombre}</span>
+                      </div>
+                    )}
+                    {proveedor.userInfo.rutCompleto && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <span className="text-muted-foreground min-w-[80px]">RUT:</span>
+                        <span className="font-medium">{proveedor.userInfo.rutCompleto}</span>
+                      </div>
+                    )}
+                    {proveedor.userInfo.domicilio && (
+                      <div className="flex items-start gap-2 text-sm">
+                        <span className="text-muted-foreground min-w-[80px]">Domicilio:</span>
+                        <span className="font-medium flex-1">{proveedor.userInfo.domicilio}</span>
+                      </div>
+                    )}
+                    {proveedor.userInfo.correo && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <span className="text-muted-foreground min-w-[80px]">Correo:</span>
+                        <span className="font-medium">{proveedor.userInfo.correo}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+
                 {proveedor.conectado ? (
-                  <Button
-                    variant="outline"
-                    className="w-full"
-                    onClick={() => handleDisconnect(proveedor.id)}
-                  >
-                    <XCircle className="h-4 w-4 mr-2" />
-                    Desconectar
-                  </Button>
+                  <div className="space-y-2">
+                    <Button
+                      className="w-full"
+                      onClick={() => handleSync(proveedor.id)}
+                      disabled={syncing === proveedor.id || connecting === proveedor.id}
+                    >
+                      {syncing === proveedor.id ? (
+                        <>
+                          <div className="h-4 w-4 mr-2 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
+                          Sincronizando...
+                        </>
+                      ) : (
+                        <>
+                          <Link2 className="h-4 w-4 mr-2" />
+                          Sincronizar datos
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="w-full"
+                      onClick={() => handleDisconnect(proveedor.id)}
+                      disabled={connecting === proveedor.id || syncing === proveedor.id}
+                    >
+                      <XCircle className="h-4 w-4 mr-2" />
+                      Desconectar
+                    </Button>
+                  </div>
                 ) : (
                   <Button
                     className="w-full"
                     onClick={() => handleOpenDialog(proveedor.id)}
+                    disabled={connecting === proveedor.id}
                   >
-                    <Link2 className="h-4 w-4 mr-2" />
-                    Conectar
+                    {connecting === proveedor.id ? (
+                      <>
+                        <div className="h-4 w-4 mr-2 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
+                        Conectando...
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="h-4 w-4 mr-2" />
+                        Conectar
+                      </>
+                    )}
                   </Button>
                 )}
               </CardContent>
@@ -239,6 +499,7 @@ export const ConexionesTab = () => {
               [dialogOpen]: creds,
             }));
           }}
+          connecting={connecting === dialogOpen}
         />
       )}
     </div>
@@ -252,6 +513,7 @@ interface ConexionDialogProps {
   onConnect: (id: string) => void;
   credentials: { usuario: string; password: string };
   onCredentialsChange: (creds: { usuario: string; password: string }) => void;
+  connecting?: boolean;
 }
 
 const ConexionDialog = ({
@@ -261,6 +523,7 @@ const ConexionDialog = ({
   onConnect,
   credentials,
   onCredentialsChange,
+  connecting = false,
 }: ConexionDialogProps) => {
   const Icon = proveedor.icon;
 
@@ -361,12 +624,21 @@ const ConexionDialog = ({
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" onClick={onClose} disabled={connecting}>
             Cancelar
           </Button>
-          <Button onClick={() => onConnect(proveedor.id)}>
-            <Link2 className="h-4 w-4 mr-2" />
-            Conectar
+          <Button onClick={() => onConnect(proveedor.id)} disabled={connecting}>
+            {connecting ? (
+              <>
+                <div className="h-4 w-4 mr-2 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
+                Conectando...
+              </>
+            ) : (
+              <>
+                <Link2 className="h-4 w-4 mr-2" />
+                Conectar
+              </>
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>
