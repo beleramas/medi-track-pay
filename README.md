@@ -1,85 +1,165 @@
-# BEPAMED - SaaS de Gestión Médica con IA
+# 🏥 Farmaclear MVP Documentation
 
-**BEPAMED** es una plataforma SaaS potenciada por inteligencia artificial diseñada para profesionales de la salud en Chile. Permite gestionar honorarios médicos, finanzas y contabilidad de manera centralizada y automatizada.
+![Status](https://img.shields.io/badge/status-planning-yellow)
+![Timeline](https://img.shields.io/badge/timeline-10%20weeks-blue)
+![Stack](https://img.shields.io/badge/stack-nodejs%20%7C%20react%20%7C%20postgresql-green)
+![License](https://img.shields.io/badge/license-proprietary-red)
 
-## 🚀 Inicio Rápido
+> Sistema de Clearing Farmacéutico para Chile - Documentación Técnica MVP Fase 1
 
-```bash
-# Clonar el repositorio
-git clone <YOUR_GIT_URL>
-cd medi-track-pay
+---
 
-# Instalar dependencias
-npm install
+## 📚 Documentación Disponible
 
-# Configurar variables de entorno
-cp .env.example .env.local
-# Editar .env.local con tus credenciales de Supabase
+| Documento | Descripción | Link |
+|-----------|-------------|------|
+| 📋 **Índice General** | Resumen ejecutivo y navegación | [Ver](./FARMACLEAR_INDEX.md) |
+| 📊 **Planificación Completa** | Arquitectura, flujos y modelo de negocio | [Ver](./FARMACLEAR_MVP_PLANNING.md) |
+| 📐 **Diagramas Técnicos** | Diagramas de arquitectura y flujos | [Ver](./FARMACLEAR_DIAGRAMS.md) |
+| ⚙️ **Especificación Técnica** | Requisitos funcionales y stack tecnológico | [Ver](./FARMACLEAR_TECHNICAL_SPEC.md) |
+| 📅 **Timeline y Entregables** | Planificación temporal detallada | [Ver](./FARMACLEAR_TIMELINE.md) |
+| 🔗 **Guía de Compartir** | Cómo compartir documentación | [Ver](./FARMACLEAR_SHARING_GUIDE.md) |
 
-# Iniciar servidor de desarrollo
-npm run dev
+---
+
+## 🎯 Objetivo del MVP
+
+Desarrollar un sistema de clearing farmacéutico que permita:
+
+- ✅ **Validar** transacciones GES (hard-coded para MVP)
+- 🔄 **Conciliar** descuentos entre actores automáticamente
+- 📅 **Liquidar** pagos de forma estandarizada
+- ☑ **Auditar** y trazar todas las transacciones en blockchain
+
+---
+
+## 🏗️ Arquitectura del Sistema
+
+```mermaid
+graph TD
+    A[Farmacia] -->|POST /transactions| B[API Gateway]
+    B --> C[Validation Service]
+    C --> D[Blockchain BFT]
+    D --> E[Reconciliation Service]
+    E --> F[Settlement Service]
+    F --> G[Notification Service]
+    
+    H[Isapre/Fonasa] -->|POST /registros| B
+    I[Laboratorio] -->|GET /settlements| B
 ```
 
-El servidor estará disponible en `http://localhost:8081`
+---
 
-## 📚 Documentación
+## 👥 Actores del Sistema
 
-- **[DOCUMENTATION.md](./DOCUMENTATION.md)** - Documentación técnica completa
-- **[ARCHITECTURE.md](./ARCHITECTURE.md)** - Arquitectura y mapa de estructura
-- **[DEPLOYMENT.md](./DEPLOYMENT.md)** - Guía de deployment
-- **[AI_CHAT_SETUP.md](./AI_CHAT_SETUP.md)** - Configuración del chat de IA
+1. **Cadenas de Farmacias** (FASA, Cruz Verde, Salcobrand, Simi)
+2. **Farmacias Independientes**
+3. **Laboratorios Farmacéuticos**
+4. **Isapres** (Instituciones de Salud Previsional)
+5. **Fonasa** (Fondo Nacional de Salud)
+6. **Farmaclear** (Plataforma - Operador Neutral)
 
-## 🛠 Stack Tecnológico
+---
 
-- **Frontend**: React 18 + TypeScript + Vite
-- **UI**: Tailwind CSS + shadcn/ui
-- **Backend**: Supabase (PostgreSQL + Auth + RLS)
-- **Charts**: Recharts
-- **Routing**: React Router DOM
-- **State Management**: TanStack Query + React Context
-- **AI**: OpenAI API (opcional)
+## 🛠️ Stack Tecnológico
 
-## ✨ Características Principales
+- **Backend:** Node.js + TypeScript + Express/NestJS
+- **Frontend:** React + TypeScript + shadcn/ui
+- **Base de Datos:** PostgreSQL + Redis
+- **Blockchain:** Hyperledger Fabric / Cosmos SDK (BFT 3 nodos)
+- **Infraestructura:** Docker + Kubernetes
 
-- ✅ **Asistente de IA**: Chat integrado para consultas sobre gestión y finanzas
-- ✅ **Gestión de Prestaciones**: Registro y seguimiento de servicios médicos
-- ✅ **Dashboard Inteligente**: Visualizaciones en tiempo real
-- ✅ **Finanzas y Contabilidad**: Flujo de caja, ingresos/egresos, impuestos
-- ✅ **Calendario Médico**: Agenda y gestión de citas
-- ✅ **Reportes**: Generación y exportación de reportes contables
-- ✅ **Responsive Design**: Optimizado para desktop, tablet y móvil
+---
 
-## 📦 Estructura del Proyecto
+## 📅 Timeline MVP Fase 1
 
-```
-src/
-├── components/     # Componentes React
-├── pages/         # Páginas principales
-├── hooks/         # Custom hooks
-├── integrations/   # Integraciones (Supabase)
-└── lib/           # Utilidades
-```
+| Fase | Semanas | Entregables |
+|------|---------|-------------|
+| **Setup y Arquitectura** | 1-2 | Repositorio, Docker, DB |
+| **Backend Core** | 3-5 | APIs, Servicios, Blockchain |
+| **Frontend** | 6-7 | Dashboards por actor |
+| **Integración y Testing** | 8 | Tests E2E, Optimización |
+| **Documentación y Deployment** | 9-10 | Docs completa, Producción |
 
-Ver [ARCHITECTURE.md](./ARCHITECTURE.md) para más detalles.
+**Duración total:** 10 semanas  
+**Inicio propuesto:** Febrero 2026  
+**Fin estimado:** Abril 2026
 
-## 🔧 Scripts Disponibles
+---
 
-```bash
-npm run dev        # Servidor de desarrollo
-npm run build      # Build de producción
-npm run preview    # Preview del build
-npm run lint       # Ejecutar linter
-```
+## ✅ Alcance MVP Fase 1
 
-## 🚀 Deployment
+### Incluye:
+- ✅ APIs REST completas
+- ✅ Validación de transacciones GES (hard-coded)
+- ✅ Conciliación automática (simulada)
+- ✅ Dashboards por actor
+- ✅ Integración blockchain básica
+- ✅ Sistema de notificaciones básico
 
-El proyecto está configurado para deployment automático en Vercel. Ver [DEPLOYMENT.md](./DEPLOYMENT.md) para instrucciones detalladas.
+### No incluye:
+- ❌ Integración con sistemas externos reales
+- ❌ Procesamiento de pagos bancarios
+- ❌ Reportes avanzados
+- ❌ Mobile apps
 
-## 📝 Licencia
+---
+
+## 📞 Contacto
+
+**Equipo Farmaclear:**
+- **Manuel Astaburuaga** - Tecnología (Tech Lead)
+- **Victor Pucci** - Estrategia Negocio (Product Owner)
+- **Daniel Horán** - Advisor Industria Farma
+
+---
+
+## ❓ Preguntas y Feedback
+
+Para preguntas técnicas o feedback sobre la documentación:
+
+1. **Crear Issue** usando el template [Pregunta Técnica](./.github/ISSUE_TEMPLATE/pregunta-tecnica.md)
+2. **Etiquetar** con `question` o `documentation`
+3. **Asignar** al equipo correspondiente
+
+---
+
+## 📝 Notas para Software Factory
+
+1. **Revisar todos los documentos** antes de preparar cotización
+2. **Priorizar comprensión** de arquitectura y flujos
+3. **Clarificar dudas** usando Issues antes de cotizar
+4. **Incluir en cotización:**
+   - Horas por fase
+   - Recursos necesarios
+   - Timeline detallado
+   - Riesgos identificados
+   - Opciones de stack tecnológico
+
+5. **Considerar:**
+   - Complejidad de integración blockchain
+   - Necesidad de expertise en sistemas financieros
+   - Requisitos de seguridad y compliance
+   - Escalabilidad futura
+
+---
+
+## 🚀 Próximos Pasos
+
+1. ✅ Documentación técnica completa
+2. ⏳ Revisión por Software Factory
+3. ⏳ Reunión de clarificación
+4. ⏳ Cotización detallada
+5. ⏳ Firma de contrato y kick-off
+
+---
+
+## 📄 Licencia
 
 Proyecto privado - Todos los derechos reservados
 
 ---
 
-**Versión**: 1.0.0  
-**Última actualización**: Diciembre 2024
+**Versión:** 1.0  
+**Última actualización:** Enero 2026  
+**Preparado por:** Manuel Astaburuaga
