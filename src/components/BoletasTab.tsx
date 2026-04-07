@@ -131,7 +131,7 @@ const ESTADO_CONFIG: Record<
 // Component
 // ---------------------------------------------------------------------------
 
-export default function BoletasTab({ prestaciones }: BoletasTabProps) {
+export function BoletasTab({ prestaciones }: BoletasTabProps) {
   const { user } = useAuth();
   const { toast } = useToast();
 

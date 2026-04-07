@@ -65,7 +65,7 @@ const STEPS = [
   { number: 3, label: "Primeros Datos", icon: Database },
 ];
 
-export default function OnboardingWizard({
+export function OnboardingWizard({
   onComplete,
   userName,
   userId,
