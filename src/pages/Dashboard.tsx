@@ -157,36 +157,32 @@ const Dashboard = () => {
     <SidebarProvider>
       <DashboardSidebar activeSection={activeSection} onSectionChange={setActiveSection} />
       <SidebarInset>
-        <header className="flex h-14 sm:h-16 shrink-0 items-center gap-1 sm:gap-2 border-b px-3 sm:px-4">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3 sm:px-4">
           <SidebarTrigger className="-ml-1" />
-          <Separator orientation="vertical" className="mr-1 sm:mr-2 h-4 hidden sm:block" />
+          <Separator orientation="vertical" className="mr-2 h-4 hidden sm:block" />
           <div className="flex flex-1 items-center justify-between min-w-0">
-            <div className="min-w-0 flex-1">
-              <h1 className="text-base sm:text-lg font-semibold truncate">
-                {activeSection === "inicio" && "Inicio"}
-                {activeSection === "prestaciones" && "Prestaciones"}
-                {activeSection === "boletas" && "Boletas y Facturas"}
-                {activeSection === "estadisticas" && "Estadísticas"}
-                {activeSection === "reportes" && "Reportes"}
-                {activeSection === "conexiones" && "Conexiones"}
-                {activeSection === "clinicas" && "Clínicas"}
-                {activeSection === "calendario" && "Calendario"}
-                {activeSection === "finanzas" && "Finanzas y Contabilidad"}
-                {activeSection === "bepamed-bank" && "BEPAMED Bank"}
-                {activeSection === "perfil" && "Perfil"}
-                {activeSection === "ajustes" && "Ajustes"}
-              </h1>
-            </div>
-            <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
+            <h1 className="text-sm sm:text-base font-semibold truncate text-muted-foreground">
+              {activeSection === "inicio" && "Copiloto"}
+              {activeSection === "prestaciones" && "Prestaciones"}
+              {activeSection === "boletas" && "Boletas y Facturas"}
+              {activeSection === "estadisticas" && "Estadísticas"}
+              {activeSection === "reportes" && "Reportes"}
+              {activeSection === "conexiones" && "Conexiones"}
+              {activeSection === "clinicas" && "Clínicas"}
+              {activeSection === "calendario" && "Calendario"}
+              {activeSection === "finanzas" && "Finanzas y Contabilidad"}
+              {activeSection === "bepamed-bank" && "BEPAMED Bank"}
+              {activeSection === "perfil" && "Perfil"}
+              {activeSection === "ajustes" && "Ajustes"}
+            </h1>
+            <div className="flex items-center gap-2 flex-shrink-0">
               <NotificationsBell prestaciones={prestaciones} periodoFiltro={periodoFiltro} />
-              <div className="hidden md:flex items-center gap-2">
-                <span className="text-xs sm:text-sm text-muted-foreground truncate max-w-[120px] lg:max-w-none">
-                  {user.email}
-                </span>
-              </div>
-              <Button 
-                variant="ghost" 
-                size="sm" 
+              <span className="hidden md:inline text-xs text-muted-foreground truncate max-w-[120px]">
+                {user.email}
+              </span>
+              <Button
+                variant="ghost"
+                size="sm"
                 className="h-8 w-8 sm:h-9 sm:w-auto sm:px-3"
                 onClick={async () => {
                   await signOut();
@@ -194,62 +190,65 @@ const Dashboard = () => {
                 }}
               >
                 <LogOut className="h-4 w-4" />
-                <span className="hidden sm:inline ml-2">Cerrar Sesión</span>
+                <span className="hidden sm:inline ml-2">Salir</span>
               </Button>
             </div>
           </div>
         </header>
-        <main className="flex flex-1 flex-col gap-3 sm:gap-4 p-3 sm:p-4 md:p-6 overflow-x-hidden">
-          {activeSection === "inicio" && (
-            <DashboardHome
-              prestaciones={prestaciones}
-              onNavigate={setActiveSection}
-              userName={user.user_metadata?.full_name || user.email || ""}
-            />
-          )}
-          {activeSection === "prestaciones" && (
-            <PrestacionesTab
-              prestaciones={prestaciones}
-              onUpdate={fetchPrestaciones}
-              periodoFiltro={periodoFiltro}
-              onPeriodoChange={setPeriodoFiltro}
-              loadingData={loadingData}
-            />
-          )}
-          {activeSection === "estadisticas" && (
-            <PrestacionesStats prestaciones={prestaciones} periodoFiltro={periodoFiltro} />
-          )}
-          {activeSection === "boletas" && (
-            <BoletasTab prestaciones={prestaciones} />
-          )}
-          {activeSection === "reportes" && <ReportesTab />}
-          {activeSection === "conexiones" && <ConexionesTab />}
-          {activeSection === "clinicas" && (
-            <ClinicasTab prestaciones={prestaciones} />
-          )}
-          {activeSection === "calendario" && (
-            <CalendarioTab />
-          )}
-          {activeSection === "finanzas" && (
-            <FinanzasTab prestaciones={prestaciones} />
-          )}
-          {activeSection === "bepamed-bank" && (
-            <BepamedBankTab />
-          )}
-          {activeSection === "perfil" && (
-            <PerfilTab />
-          )}
-          {activeSection === "ajustes" && (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <Settings className="h-16 w-16 text-muted-foreground mb-4" />
-              <h2 className="text-2xl font-bold mb-2">Ajustes</h2>
-              <p className="text-muted-foreground max-w-md">
-                Próximamente: Configura tus preferencias y ajustes de la aplicación.
-              </p>
-            </div>
-          )}
-        </main>
-        <AIChat prestaciones={prestaciones} activeSection={activeSection} />
+
+        {/* Main layout: content + chat panel */}
+        <div className="flex flex-1 overflow-hidden">
+          {/* Content area */}
+          <main className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6">
+            {activeSection === "inicio" && (
+              <DashboardHome
+                prestaciones={prestaciones}
+                onNavigate={setActiveSection}
+                userName={user.user_metadata?.full_name || user.email || ""}
+              />
+            )}
+            {activeSection === "prestaciones" && (
+              <PrestacionesTab
+                prestaciones={prestaciones}
+                onUpdate={fetchPrestaciones}
+                periodoFiltro={periodoFiltro}
+                onPeriodoChange={setPeriodoFiltro}
+                loadingData={loadingData}
+              />
+            )}
+            {activeSection === "estadisticas" && (
+              <PrestacionesStats prestaciones={prestaciones} periodoFiltro={periodoFiltro} />
+            )}
+            {activeSection === "boletas" && (
+              <BoletasTab prestaciones={prestaciones} />
+            )}
+            {activeSection === "reportes" && <ReportesTab />}
+            {activeSection === "conexiones" && <ConexionesTab />}
+            {activeSection === "clinicas" && (
+              <ClinicasTab prestaciones={prestaciones} />
+            )}
+            {activeSection === "calendario" && <CalendarioTab />}
+            {activeSection === "finanzas" && (
+              <FinanzasTab prestaciones={prestaciones} />
+            )}
+            {activeSection === "bepamed-bank" && <BepamedBankTab />}
+            {activeSection === "perfil" && <PerfilTab />}
+            {activeSection === "ajustes" && (
+              <div className="flex flex-col items-center justify-center py-12 text-center">
+                <Settings className="h-16 w-16 text-muted-foreground mb-4" />
+                <h2 className="text-2xl font-bold mb-2">Ajustes</h2>
+                <p className="text-muted-foreground max-w-md">
+                  Próximamente: Configura tus preferencias y ajustes de la aplicación.
+                </p>
+              </div>
+            )}
+          </main>
+
+          {/* Chat panel - always visible on desktop */}
+          <aside className="hidden lg:flex w-[380px] border-l bg-muted/30 flex-col">
+            <AIChat prestaciones={prestaciones} activeSection={activeSection} />
+          </aside>
+        </div>
       </SidebarInset>
       {showOnboarding && (
         <OnboardingWizard

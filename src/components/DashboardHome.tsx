@@ -6,49 +6,40 @@ import {
   parseISO,
   isWithinInterval,
   format,
-  differenceInDays,
+  isBefore,
+  addDays,
 } from "date-fns";
 import { es } from "date-fns/locale/es";
 import {
-  Activity,
+  Receipt,
   DollarSign,
-  Clock,
-  CheckCircle2,
-  AlertTriangle,
   TrendingUp,
   TrendingDown,
-  Info,
   Plus,
-  BarChart3,
-  FileText,
-  Calendar,
-  ArrowRight,
-  ChevronRight,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { Separator } from "@/components/ui/separator";
 
-interface Prestacion {
-  id: string;
-  fecha: string;
-  institucion: string;
-  tipo_prestacion: string;
-  monto: number;
-  estado: string;
-  fecha_pago_estimada: string | null;
-  notas?: string | null;
-}
+// ─── types ────────────────────────────────────────────────────────────────────
 
 interface DashboardHomeProps {
-  prestaciones: Prestacion[];
+  prestaciones: Array<{
+    id: string;
+    fecha: string;
+    institucion: string;
+    tipo_prestacion: string;
+    monto: number;
+    estado: string;
+    fecha_pago_estimada: string | null;
+    notas?: string | null;
+  }>;
   onNavigate: (section: string) => void;
   userName: string;
 }
 
-// ─── helpers ────────────────────────────────────────────────────────────────
+// ─── helpers ──────────────────────────────────────────────────────────────────
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -65,145 +56,115 @@ function formatCLP(amount: number): string {
   return `$${amount.toLocaleString("es-CL")}`;
 }
 
-function isInInterval(dateStr: string, start: Date, end: Date): boolean {
+function safeParseISO(dateStr: string): Date | null {
   try {
-    return isWithinInterval(parseISO(dateStr), { start, end });
+    return parseISO(dateStr);
+  } catch {
+    return null;
+  }
+}
+
+function isInInterval(dateStr: string, start: Date, end: Date): boolean {
+  const d = safeParseISO(dateStr);
+  if (!d) return false;
+  try {
+    return isWithinInterval(d, { start, end });
   } catch {
     return false;
   }
 }
 
-// ─── sub-components ──────────────────────────────────────────────────────────
+// ─── copilot tips pool ────────────────────────────────────────────────────────
 
-interface KpiCardProps {
+const TIPS: Array<{
+  title: string;
+  subtitle: string;
+  section: string;
+  actionLabel: string;
+}> = [
+  {
+    title: "¿Sabías que puedes importar prestaciones desde CSV?",
+    subtitle:
+      "Sube un archivo con tus prestaciones y el sistema las registra automáticamente en segundos.",
+    section: "prestaciones",
+    actionLabel: "Importar ahora →",
+  },
+  {
+    title: "Conecta tu SII para sincronizar automáticamente",
+    subtitle:
+      "Vincula tu cuenta SII y tus boletas se enviarán sin que tengas que hacer nada.",
+    section: "configuracion",
+    actionLabel: "Configurar →",
+  },
+  {
+    title: "Genera reportes mensuales con un clic",
+    subtitle:
+      "Exporta un resumen de tus prestaciones e ingresos en PDF o Excel para llevar a tu contador.",
+    section: "estadisticas",
+    actionLabel: "Ver estadísticas →",
+  },
+  {
+    title: "Filtra por clínica para ver tu rendimiento por institución",
+    subtitle:
+      "Compara cuánto facturas en cada institución y detecta dónde conviene enfocar tu tiempo.",
+    section: "estadisticas",
+    actionLabel: "Ver estadísticas →",
+  },
+];
+
+// ─── action card component ────────────────────────────────────────────────────
+
+interface ActionCardProps {
+  borderColor: string;
   icon: React.ReactNode;
-  label: string;
-  value: string;
-  iconBg: string;
   iconColor: string;
+  title: string;
+  subtitle: string;
+  actionLabel: string;
+  onAction: () => void;
 }
 
-function KpiCard({ icon, label, value, iconBg, iconColor }: KpiCardProps) {
-  return (
-    <Card className="shadow-sm hover:shadow-md transition-shadow duration-200">
-      <CardContent className="pt-5 pb-5">
-        <div className="flex items-center gap-4">
-          <div className={`p-2.5 rounded-lg ${iconBg} shrink-0`}>
-            <div className={iconColor}>{icon}</div>
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm text-muted-foreground leading-tight truncate">
-              {label}
-            </p>
-            <p className="text-2xl font-bold tracking-tight mt-0.5">{value}</p>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-type AlertVariant = "warning" | "positive" | "negative" | "info";
-
-interface AlertItem {
-  id: string;
-  variant: AlertVariant;
-  icon: React.ReactNode;
-  message: string;
-  actionLabel?: string;
-  onAction?: () => void;
-}
-
-const alertBorderColors: Record<AlertVariant, string> = {
-  warning: "border-l-yellow-400",
-  positive: "border-l-green-500",
-  negative: "border-l-red-500",
-  info: "border-l-blue-500",
-};
-
-const alertIconColors: Record<AlertVariant, string> = {
-  warning: "text-yellow-500",
-  positive: "text-green-600",
-  negative: "text-red-500",
-  info: "text-blue-500",
-};
-
-function AlertCard({ alert }: { alert: AlertItem }) {
+function ActionCard({
+  borderColor,
+  icon,
+  iconColor,
+  title,
+  subtitle,
+  actionLabel,
+  onAction,
+}: ActionCardProps) {
   return (
     <Card
-      className={`shadow-sm border-l-4 ${alertBorderColors[alert.variant]}`}
+      className={`bg-white rounded-xl shadow-sm border-l-4 ${borderColor} hover:shadow-md hover:-translate-y-0.5 transition-all duration-200`}
     >
       <CardContent className="py-4 px-5">
         <div className="flex items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <span
-              className={`mt-0.5 shrink-0 ${alertIconColors[alert.variant]}`}
-            >
-              {alert.icon}
-            </span>
-            <p className="text-sm leading-relaxed text-foreground">
-              {alert.message}
-            </p>
+          <div className="flex items-start gap-3 min-w-0">
+            <span className={`mt-0.5 shrink-0 ${iconColor}`}>{icon}</span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-foreground leading-snug">
+                {title}
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                {subtitle}
+              </p>
+            </div>
           </div>
-          {alert.actionLabel && alert.onAction && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="shrink-0 gap-1 text-xs"
-              onClick={alert.onAction}
-            >
-              {alert.actionLabel}
-              <ArrowRight className="h-3 w-3" />
-            </Button>
-          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="shrink-0 text-xs font-medium whitespace-nowrap"
+            onClick={onAction}
+          >
+            {actionLabel}
+          </Button>
         </div>
       </CardContent>
     </Card>
   );
 }
 
-interface QuickActionCardProps {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  onClick: () => void;
-  iconBg: string;
-  iconColor: string;
-}
-
-function QuickActionCard({
-  icon,
-  title,
-  description,
-  onClick,
-  iconBg,
-  iconColor,
-}: QuickActionCardProps) {
-  return (
-    <Card
-      className="shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group"
-      onClick={onClick}
-    >
-      <CardContent className="pt-5 pb-5">
-        <div className={`inline-flex p-2.5 rounded-lg ${iconBg} mb-3`}>
-          <span className={iconColor}>{icon}</span>
-        </div>
-        <p className="font-semibold text-sm leading-tight group-hover:text-primary transition-colors">
-          {title}
-        </p>
-        <p className="text-xs text-muted-foreground mt-1 leading-snug">
-          {description}
-        </p>
-        <div className="mt-3 flex items-center gap-1 text-xs text-muted-foreground group-hover:text-primary transition-colors">
-          <span>Ir</span>
-          <ChevronRight className="h-3 w-3" />
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-// ─── main component ──────────────────────────────────────────────────────────
+// ─── main component ───────────────────────────────────────────────────────────
 
 export function DashboardHome({
   prestaciones,
@@ -212,6 +173,7 @@ export function DashboardHome({
 }: DashboardHomeProps) {
   const now = new Date();
 
+  // ── date intervals ──────────────────────────────────────────────────────────
   const { currentMonthStart, currentMonthEnd, prevMonthStart, prevMonthEnd } =
     useMemo(() => {
       const currentMonthStart = startOfMonth(now);
@@ -225,7 +187,8 @@ export function DashboardHome({
       };
     }, []);
 
-  const currentMonthPrestaciones = useMemo(
+  // ── derived data ─────────────────────────────────────────────────────────────
+  const currentMonthItems = useMemo(
     () =>
       prestaciones.filter((p) =>
         isInInterval(p.fecha, currentMonthStart, currentMonthEnd)
@@ -233,7 +196,7 @@ export function DashboardHome({
     [prestaciones, currentMonthStart, currentMonthEnd]
   );
 
-  const prevMonthPrestaciones = useMemo(
+  const prevMonthItems = useMemo(
     () =>
       prestaciones.filter((p) =>
         isInInterval(p.fecha, prevMonthStart, prevMonthEnd)
@@ -241,237 +204,180 @@ export function DashboardHome({
     [prestaciones, prevMonthStart, prevMonthEnd]
   );
 
-  const kpiData = useMemo(() => {
-    const count = currentMonthPrestaciones.length;
-    const facturado = currentMonthPrestaciones.reduce(
-      (sum, p) => sum + p.monto,
-      0
-    );
-    const pendiente = currentMonthPrestaciones
-      .filter((p) => p.estado === "pendiente")
-      .reduce((sum, p) => sum + p.monto, 0);
-    const pagado = currentMonthPrestaciones
-      .filter((p) => p.estado === "pagado")
-      .reduce((sum, p) => sum + p.monto, 0);
-    return { count, facturado, pendiente, pagado };
-  }, [currentMonthPrestaciones]);
+  // Prestaciones pendientes (sin boleta = estado "pendiente")
+  const pendientes = useMemo(
+    () => prestaciones.filter((p) => p.estado === "pendiente"),
+    [prestaciones]
+  );
 
-  const alerts = useMemo<AlertItem[]>(() => {
-    const items: AlertItem[] = [];
-
-    // Overdue pending prestaciones (> 30 days old)
-    const overduePending = prestaciones.filter(
-      (p) =>
-        p.estado === "pendiente" &&
-        differenceInDays(now, parseISO(p.fecha)) > 30
-    );
-    if (overduePending.length > 0) {
-      const total = overduePending.reduce((sum, p) => sum + p.monto, 0);
-      items.push({
-        id: "overdue",
-        variant: "warning",
-        icon: <AlertTriangle className="h-4 w-4" />,
-        message: `Tienes ${overduePending.length} prestación${overduePending.length > 1 ? "es" : ""} pendiente${overduePending.length > 1 ? "s" : ""} hace más de 30 días por ${formatCLP(total)}.`,
-        actionLabel: "Ver",
-        onAction: () => onNavigate("prestaciones"),
+  // Next upcoming estimated payment among pending items (within next 30 days)
+  const nextPago = useMemo(() => {
+    const upcoming = pendientes
+      .filter((p) => {
+        if (!p.fecha_pago_estimada) return false;
+        const d = safeParseISO(p.fecha_pago_estimada);
+        if (!d) return false;
+        return !isBefore(d, now) && isBefore(d, addDays(now, 31));
+      })
+      .sort((a, b) => {
+        const da = safeParseISO(a.fecha_pago_estimada!)!;
+        const db = safeParseISO(b.fecha_pago_estimada!)!;
+        return da.getTime() - db.getTime();
       });
-    }
+    return upcoming[0] ?? null;
+  }, [pendientes, now]);
 
-    // Current month summary
-    if (currentMonthPrestaciones.length > 0) {
-      const total = currentMonthPrestaciones.reduce(
-        (sum, p) => sum + p.monto,
-        0
-      );
-      items.push({
-        id: "current-month",
-        variant: "info",
-        icon: <Info className="h-4 w-4" />,
-        message: `Este mes llevas ${currentMonthPrestaciones.length} prestación${currentMonthPrestaciones.length > 1 ? "es" : ""} por ${formatCLP(total)}.`,
-        actionLabel: "Ver finanzas",
-        onAction: () => onNavigate("finanzas"),
-      });
-    } else {
-      items.push({
-        id: "no-current-month",
-        variant: "info",
-        icon: <Info className="h-4 w-4" />,
-        message: "No has registrado prestaciones este mes. ¡Empieza ahora!",
-        actionLabel: "Registrar",
-        onAction: () => onNavigate("prestaciones"),
-      });
-    }
+  // Month totals
+  const currentMonthTotal = useMemo(
+    () => currentMonthItems.reduce((s, p) => s + p.monto, 0),
+    [currentMonthItems]
+  );
 
-    // Month-over-month comparison
-    const prevTotal = prevMonthPrestaciones.reduce(
-      (sum, p) => sum + p.monto,
-      0
-    );
-    const currentTotal = currentMonthPrestaciones.reduce(
-      (sum, p) => sum + p.monto,
-      0
-    );
-    if (prevTotal > 0) {
-      const diff = currentTotal - prevTotal;
-      const pct = Math.round(Math.abs((diff / prevTotal) * 100));
-      const isMore = diff >= 0;
-      items.push({
-        id: "mom-comparison",
-        variant: isMore ? "positive" : "negative",
-        icon: isMore ? (
-          <TrendingUp className="h-4 w-4" />
-        ) : (
-          <TrendingDown className="h-4 w-4" />
-        ),
-        message: `Facturaste ${pct}% ${isMore ? "más" : "menos"} que el mes anterior.`,
-        actionLabel: "Ver reportes",
-        onAction: () => onNavigate("reportes"),
-      });
-    }
+  const prevMonthTotal = useMemo(
+    () => prevMonthItems.reduce((s, p) => s + p.monto, 0),
+    [prevMonthItems]
+  );
 
-    return items;
-  }, [prestaciones, currentMonthPrestaciones, prevMonthPrestaciones, now, onNavigate]);
+  // Month-over-month pct
+  const momPct = useMemo(() => {
+    if (prevMonthTotal === 0) return null;
+    return Math.round(((currentMonthTotal - prevMonthTotal) / prevMonthTotal) * 100);
+  }, [currentMonthTotal, prevMonthTotal]);
 
-  const monthLabel = format(now, "MMMM yyyy", { locale: es });
-  const capitalizedMonth =
-    monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
+  // Bottom mini-stats
+  const totalPendienteCount = pendientes.length;
 
-  // Paid progress out of total billed this month
-  const paidProgressPct =
-    kpiData.facturado > 0
-      ? Math.round((kpiData.pagado / kpiData.facturado) * 100)
-      : 0;
+  // Deterministic tip (based on day of month so it's stable per session)
+  const tip = TIPS[now.getDate() % TIPS.length];
+
+  // ── greeting helpers ─────────────────────────────────────────────────────────
+  const dateLabel = format(now, "EEEE d 'de' MMMM 'de' yyyy", { locale: es });
+  const capitalizedDate = dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1);
+
+  // ── boleta breakdown by clinic ───────────────────────────────────────────────
+  const pendientesByClinica = useMemo(() => {
+    const map: Record<string, number> = {};
+    pendientes.forEach((p) => {
+      map[p.institucion] = (map[p.institucion] ?? 0) + p.monto;
+    });
+    return map;
+  }, [pendientes]);
+
+  const boletaDesglose = Object.entries(pendientesByClinica)
+    .map(([name, total]) => `${name}: ${formatCLP(total)}`)
+    .join(" · ");
+
+  // ── total pendiente ───────────────────────────────────────────────────────────
+  const totalPendienteMonto = pendientes.reduce((s, p) => s + p.monto, 0);
+
+  // ─────────────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="space-y-8 p-6 max-w-5xl mx-auto">
-      {/* ── Greeting + KPIs ── */}
-      <section>
-        <div className="mb-5">
-          <h1 className="text-2xl font-bold tracking-tight">
-            {getGreeting()}, {getFirstName(userName)}
-          </h1>
-          <p className="text-muted-foreground text-sm mt-1">{capitalizedMonth}</p>
-        </div>
+    <div className="space-y-6 p-6 max-w-2xl mx-auto">
+      {/* ── Greeting ── */}
+      <div>
+        <p className="text-base font-semibold text-foreground">
+          {getGreeting()}, {getFirstName(userName)}
+        </p>
+        <p className="text-xs text-muted-foreground mt-0.5">{capitalizedDate}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          Aquí tienes lo importante de hoy
+        </p>
+      </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <KpiCard
-            icon={<Activity className="h-5 w-5" />}
-            label="Prestaciones del mes"
-            value={String(kpiData.count)}
-            iconBg="bg-violet-100"
-            iconColor="text-violet-600"
+      {/* ── Copilot Feed ── */}
+      <div className="space-y-4">
+        {/* Card 1 — Boletas pendientes */}
+        {pendientes.length > 0 && (
+          <ActionCard
+            borderColor="border-l-orange-400"
+            icon={<Receipt className="h-4 w-4" />}
+            iconColor="text-orange-500"
+            title={`Tienes ${pendientes.length} prestacion${pendientes.length > 1 ? "es" : ""} sin boleta por ${formatCLP(totalPendienteMonto)}`}
+            subtitle={boletaDesglose || "Sin desglose disponible"}
+            actionLabel="Generar boletas →"
+            onAction={() => onNavigate("boletas")}
           />
-          <KpiCard
-            icon={<DollarSign className="h-5 w-5" />}
-            label="Facturado del mes"
-            value={formatCLP(kpiData.facturado)}
-            iconBg="bg-blue-100"
-            iconColor="text-blue-600"
-          />
-          <KpiCard
-            icon={<Clock className="h-5 w-5" />}
-            label="Pendiente de cobro"
-            value={formatCLP(kpiData.pendiente)}
-            iconBg="bg-yellow-100"
-            iconColor="text-yellow-600"
-          />
-          <KpiCard
-            icon={<CheckCircle2 className="h-5 w-5" />}
-            label="Pagado del mes"
-            value={formatCLP(kpiData.pagado)}
-            iconBg="bg-green-100"
-            iconColor="text-green-600"
-          />
-        </div>
-
-        {/* Paid progress bar */}
-        {kpiData.facturado > 0 && (
-          <div className="mt-4 flex items-center gap-3">
-            <Progress value={paidProgressPct} className="flex-1 h-2" />
-            <div className="flex items-center gap-1.5 shrink-0">
-              <Badge variant="outline" className="text-xs font-medium">
-                {paidProgressPct}% cobrado
-              </Badge>
-            </div>
-          </div>
         )}
-      </section>
 
-      <Separator />
-
-      {/* ── Smart Alerts ── */}
-      <section>
-        <CardHeader className="px-0 pt-0 pb-4">
-          <CardTitle className="text-lg">Acciones pendientes</CardTitle>
-          <CardDescription>
-            Resumen inteligente basado en tus prestaciones
-          </CardDescription>
-        </CardHeader>
-
-        <div className="space-y-3">
-          {alerts.length === 0 ? (
-            <Card className="shadow-sm border-l-4 border-l-green-500">
-              <CardContent className="py-4 px-5">
-                <div className="flex items-center gap-3">
-                  <CheckCircle2 className="h-4 w-4 text-green-600 shrink-0" />
-                  <p className="text-sm text-foreground">
-                    Todo en orden. No hay acciones pendientes.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          ) : (
-            alerts.map((alert) => <AlertCard key={alert.id} alert={alert} />)
-          )}
-        </div>
-      </section>
-
-      <Separator />
-
-      {/* ── Quick Actions ── */}
-      <section>
-        <CardHeader className="px-0 pt-0 pb-4">
-          <CardTitle className="text-lg">Acciones rápidas</CardTitle>
-          <CardDescription>
-            Accede rápidamente a las secciones principales
-          </CardDescription>
-        </CardHeader>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <QuickActionCard
-            icon={<Plus className="h-5 w-5" />}
-            title="+ Nueva Prestación"
-            description="Registra una nueva prestación médica"
-            onClick={() => onNavigate("prestaciones")}
-            iconBg="bg-violet-100"
-            iconColor="text-violet-600"
+        {/* Card 2 — Próximo pago estimado */}
+        {nextPago && (
+          <ActionCard
+            borderColor="border-l-green-500"
+            icon={<DollarSign className="h-4 w-4" />}
+            iconColor="text-green-600"
+            title={`Próximo pago estimado: ${formatCLP(nextPago.monto)} de ${nextPago.institucion}`}
+            subtitle={
+              nextPago.fecha_pago_estimada
+                ? `Fecha estimada: ${format(
+                    parseISO(nextPago.fecha_pago_estimada),
+                    "d 'de' MMMM 'de' yyyy",
+                    { locale: es }
+                  )}`
+                : "Fecha estimada no disponible"
+            }
+            actionLabel="Ver prestaciones →"
+            onAction={() => onNavigate("prestaciones")}
           />
-          <QuickActionCard
-            icon={<BarChart3 className="h-5 w-5" />}
-            title="Ver Finanzas"
-            description="Revisa tus ingresos y cobros"
-            onClick={() => onNavigate("finanzas")}
-            iconBg="bg-blue-100"
+        )}
+
+        {/* Card 3 — Resumen del mes OR sin actividad */}
+        {currentMonthItems.length > 0 ? (
+          <ActionCard
+            borderColor="border-l-blue-500"
+            icon={
+              momPct !== null && momPct < 0 ? (
+                <TrendingDown className="h-4 w-4" />
+              ) : (
+                <TrendingUp className="h-4 w-4" />
+              )
+            }
             iconColor="text-blue-600"
+            title={`Este mes: ${formatCLP(currentMonthTotal)} facturado en ${currentMonthItems.length} prestacion${currentMonthItems.length > 1 ? "es" : ""}`}
+            subtitle={
+              momPct !== null
+                ? `${momPct >= 0 ? "+" : ""}${momPct}% vs mes anterior`
+                : "Sin datos del mes anterior para comparar"
+            }
+            actionLabel="Ver estadísticas →"
+            onAction={() => onNavigate("estadisticas")}
           />
-          <QuickActionCard
-            icon={<FileText className="h-5 w-5" />}
-            title="Reportes"
-            description="Genera reportes y exporta datos"
-            onClick={() => onNavigate("reportes")}
-            iconBg="bg-orange-100"
-            iconColor="text-orange-600"
+        ) : (
+          <ActionCard
+            borderColor="border-l-blue-500"
+            icon={<Plus className="h-4 w-4" />}
+            iconColor="text-blue-600"
+            title="No has registrado prestaciones este mes"
+            subtitle="Registra tus consultas y procedimientos para llevar el control"
+            actionLabel="Agregar prestación →"
+            onAction={() => onNavigate("prestaciones")}
           />
-          <QuickActionCard
-            icon={<Calendar className="h-5 w-5" />}
-            title="Mi Calendario"
-            description="Consulta tu agenda y citas"
-            onClick={() => onNavigate("calendario")}
-            iconBg="bg-teal-100"
-            iconColor="text-teal-600"
-          />
-        </div>
-      </section>
+        )}
+
+        {/* Card 4 — Tip del copiloto */}
+        <ActionCard
+          borderColor="border-l-purple-500"
+          icon={<Sparkles className="h-4 w-4" />}
+          iconColor="text-purple-600"
+          title={tip.title}
+          subtitle={tip.subtitle}
+          actionLabel={tip.actionLabel}
+          onAction={() => onNavigate(tip.section)}
+        />
+      </div>
+
+      {/* ── Bottom mini stats ── */}
+      <div className="flex flex-wrap gap-2 pt-2">
+        <Badge variant="secondary" className="text-xs font-normal">
+          {currentMonthItems.length} prestacion{currentMonthItems.length !== 1 ? "es" : ""} este mes
+        </Badge>
+        <Badge variant="secondary" className="text-xs font-normal">
+          {formatCLP(currentMonthTotal)} facturado
+        </Badge>
+        <Badge variant="secondary" className="text-xs font-normal">
+          {totalPendienteCount} pendiente{totalPendienteCount !== 1 ? "s" : ""}
+        </Badge>
+      </div>
     </div>
   );
 }
