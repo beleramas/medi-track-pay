@@ -85,9 +85,9 @@ const Auth = () => {
     try {
       signupSchema.parse({ fullName, email, password });
       const { error } = await signUp(email, password, fullName);
-      if (!error) {
-        navigate("/dashboard");
-      }
+      // No navegar inmediatamente - el listener onAuthStateChange
+      // redirigirá automáticamente si la sesión se crea (sin confirmación de email)
+      // Si hay confirmación de email habilitada, el usuario verá el toast indicándole que revise su correo
     } catch (error) {
       if (error instanceof z.ZodError) {
         console.error("Validation errors:", error.errors);

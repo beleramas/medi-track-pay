@@ -181,52 +181,74 @@ export const AIChat = ({ prestaciones = [], activeSection = "" }: AIChatProps) =
   const getMockResponse = (query: string, contextInfo: string): string => {
     const lowerQuery = query.toLowerCase();
 
-    // Respuestas inteligentes basadas en palabras clave
-    if (lowerQuery.includes("prestacion") || lowerQuery.includes("servicio")) {
-      return "Para agregar una prestación, ve a la sección 'Prestaciones' y haz clic en 'Agregar Prestación'. Puedes registrar la fecha, institución, tipo de servicio, monto y estado. También puedes importar múltiples prestaciones desde un archivo CSV.";
+    // Análisis de datos del usuario para respuestas inteligentes
+    const totalPrestaciones = prestaciones.length;
+    const pendientes = prestaciones.filter(p => p.estado === "pendiente");
+    const pagadas = prestaciones.filter(p => p.estado === "pagada");
+    const totalFacturado = prestaciones.reduce((s, p) => s + Number(p.monto || 0), 0);
+    const totalPendiente = pendientes.reduce((s, p) => s + Number(p.monto || 0), 0);
+    const instituciones = [...new Set(prestaciones.map(p => p.institucion))];
+
+    // Resumen / estado de cuenta
+    if (lowerQuery.includes("resumen") || lowerQuery.includes("estado") || lowerQuery.includes("como voy") || lowerQuery.includes("cómo voy")) {
+      if (totalPrestaciones === 0) {
+        return "Aún no tienes prestaciones registradas. Te recomiendo empezar agregando tus servicios médicos en la sección 'Prestaciones'. Puedes hacerlo manualmente o importar desde un CSV.";
+      }
+      return `Aquí va tu resumen:\n\n📊 **${totalPrestaciones} prestaciones** registradas\n💰 **Total facturado:** $${totalFacturado.toLocaleString("es-CL")}\n⏳ **Pendiente de cobro:** $${totalPendiente.toLocaleString("es-CL")} (${pendientes.length} prestaciones)\n✅ **Pagadas:** ${pagadas.length} prestaciones\n🏥 **Clínicas:** ${instituciones.join(", ") || "Ninguna"}\n\n${pendientes.length > 5 ? "⚠️ Tienes varias prestaciones pendientes. Te sugiero revisar la sección 'Boletas y Facturas' para emitir los documentos correspondientes." : ""}`;
     }
 
-    if (lowerQuery.includes("finanza") || lowerQuery.includes("contabilidad") || lowerQuery.includes("egreso")) {
-      return "En 'Finanzas y Contabilidad' puedes ver gráficos de flujo de caja, comparar ingresos vs egresos, y gestionar tus impuestos. Puedes agregar egresos haciendo clic en 'Agregar Egreso' y registrando gastos, impuestos o inversiones.";
+    // Boletas / facturas
+    if (lowerQuery.includes("boleta") || lowerQuery.includes("factura") || lowerQuery.includes("emitir") || lowerQuery.includes("cobrar")) {
+      if (pendientes.length > 0) {
+        const porClinica: Record<string, number> = {};
+        pendientes.forEach(p => { porClinica[p.institucion] = (porClinica[p.institucion] || 0) + Number(p.monto || 0); });
+        const desglose = Object.entries(porClinica).map(([inst, monto]) => `  • ${inst}: $${monto.toLocaleString("es-CL")}`).join("\n");
+        return `Tienes **${pendientes.length} prestaciones pendientes** por $${totalPendiente.toLocaleString("es-CL")}:\n\n${desglose}\n\nVe a **'Boletas y Facturas'** en el menú para agruparlas por clínica y generar los documentos. Ahí puedes seleccionar las prestaciones y crear boletas de honorarios o facturas.`;
+      }
+      return "No tienes prestaciones pendientes de facturar. ¡Todo al día! 🎉";
     }
 
-    if (lowerQuery.includes("estadistica") || lowerQuery.includes("grafico")) {
-      return "Las estadísticas están en la sección 'Estadísticas' del menú. Allí encontrarás gráficos de facturación mensual, distribución por clínica, y análisis detallados de tus prestaciones.";
+    // Prestaciones
+    if (lowerQuery.includes("prestacion") || lowerQuery.includes("servicio") || lowerQuery.includes("agregar")) {
+      return `Para agregar una prestación:\n1. Ve a **'Prestaciones'** en el menú\n2. Click en **'Agregar Prestación'**\n3. Completa: fecha, clínica, tipo de servicio, monto y estado\n\nTambién puedes **importar desde CSV** si tienes muchos registros. ${totalPrestaciones > 0 ? `\n\nActualmente tienes ${totalPrestaciones} prestaciones registradas en ${instituciones.length} clínica(s).` : ""}`;
     }
 
-    if (lowerQuery.includes("reporte")) {
-      return "Los reportes están disponibles en la sección 'Reportes'. Puedes generar reportes contables y estadísticos que puedes exportar para compartir con tu contador o para tu propia gestión.";
+    // Finanzas
+    if (lowerQuery.includes("finanza") || lowerQuery.includes("contabilidad") || lowerQuery.includes("gasto") || lowerQuery.includes("egreso") || lowerQuery.includes("impuesto")) {
+      return `En **'Finanzas y Contabilidad'** encontrarás:\n\n📈 Gráficos de flujo de caja mensual\n📊 Comparación ingresos vs egresos\n💸 Gestión de gastos e impuestos\n📋 Cálculo de margen bruto\n\n${totalFacturado > 0 ? `Con tu facturación actual de $${totalFacturado.toLocaleString("es-CL")}, te recomiendo revisar tus egresos para tener una foto completa de tu situación financiera.` : "Empieza registrando prestaciones para ver tus métricas financieras."}`;
     }
 
-    if (lowerQuery.includes("clinica") || lowerQuery.includes("institucion")) {
-      return "En la sección 'Clínicas' puedes gestionar todas las clínicas donde trabajas. Puedes agregar nuevas clínicas y configurar el formato de trabajo para cada una.";
+    // Clínicas
+    if (lowerQuery.includes("clinica") || lowerQuery.includes("institucion") || lowerQuery.includes("donde trabajo")) {
+      if (instituciones.length > 0) {
+        return `Según tus prestaciones, trabajas en:\n${instituciones.map(i => `  • ${i}`).join("\n")}\n\nPuedes gestionar tus clínicas en la sección **'Clínicas'**, donde configuras formato de trabajo (honorarios, contrato, porcentaje) y datos de contacto de cada una.`;
+      }
+      return "Ve a la sección **'Clínicas'** para agregar los centros donde trabajas. Así podrás configurar formatos de cobro y tener mejor trazabilidad.";
     }
 
-    if (lowerQuery.includes("calendario") || lowerQuery.includes("agenda")) {
-      return "El calendario te permite gestionar tu agenda médica. Puedes agregar citas, procedimientos y eventos importantes. Está en la sección 'Calendario' del menú.";
+    // Reportes / contador
+    if (lowerQuery.includes("reporte") || lowerQuery.includes("contador") || lowerQuery.includes("declaracion") || lowerQuery.includes("sii")) {
+      return `En **'Reportes'** puedes generar:\n\n📄 Balance mensual y estado de resultados\n📋 Libro de ingresos\n🏛 Reporte fiscal SII\n📊 Análisis de prestaciones y clínicas\n\nPuedes exportar en PDF, Excel o CSV para enviar a tu contador. ${totalPrestaciones > 0 ? "Ya tienes datos suficientes para generar un reporte." : ""}`;
     }
 
-    if (lowerQuery.includes("notificacion") || lowerQuery.includes("alerta")) {
-      return "Las notificaciones aparecen en el ícono de campana en la parte superior del dashboard. Te alertan sobre cambios de estado en prestaciones y fechas de pago próximas.";
+    // Calendario
+    if (lowerQuery.includes("calendario") || lowerQuery.includes("agenda") || lowerQuery.includes("cita")) {
+      return "En **'Calendario'** puedes gestionar tu agenda médica:\n\n📅 Agregar consultas, cirugías y visitas\n👤 Registrar nombre del paciente\n📍 Indicar ubicación y horario\n📝 Agregar notas por evento\n\nEs ideal para planificar tu semana entre múltiples clínicas.";
     }
 
-    if (lowerQuery.includes("como") && lowerQuery.includes("usar")) {
-      return "BEPAMED es muy fácil de usar. Comienza registrando tus prestaciones médicas en la sección 'Prestaciones'. Luego puedes ver estadísticas, gestionar finanzas, y generar reportes. ¿Hay alguna funcionalidad específica que quieras aprender a usar?";
+    // Saludo
+    if (lowerQuery.includes("hola") || lowerQuery.includes("ayuda") || lowerQuery.includes("qué puedes")) {
+      return `¡Hola! Soy tu copiloto BEPAMED. Puedo ayudarte con:\n\n📊 **"¿Cómo voy?"** - Tu resumen financiero actual\n🧾 **"¿Qué boletas tengo pendientes?"** - Estado de facturación\n💰 **"¿Cuánto he facturado?"** - Totales y desglose\n🏥 **"¿Dónde trabajo?"** - Tus clínicas\n📋 **"Generar reporte"** - Para tu contador\n\nPregúntame lo que necesites.`;
     }
 
-    if (lowerQuery.includes("hola") || lowerQuery.includes("ayuda")) {
-      return "¡Hola! Estoy aquí para ayudarte. Puedo explicarte cómo usar cualquier funcionalidad de BEPAMED, ayudarte a navegar por el app, o responder preguntas sobre tus datos. ¿Qué te gustaría saber?";
+    // Cuánto / montos
+    if (lowerQuery.includes("cuanto") || lowerQuery.includes("cuánto") || lowerQuery.includes("total") || lowerQuery.includes("facturado")) {
+      if (totalPrestaciones === 0) return "Aún no tienes prestaciones registradas. Agrega tus primeros servicios para ver tus totales.";
+      return `Aquí tienes tus números:\n\n💰 **Total facturado:** $${totalFacturado.toLocaleString("es-CL")}\n⏳ **Pendiente:** $${totalPendiente.toLocaleString("es-CL")}\n✅ **Cobrado:** $${(totalFacturado - totalPendiente).toLocaleString("es-CL")}\n📊 **Promedio por prestación:** $${Math.round(totalFacturado / totalPrestaciones).toLocaleString("es-CL")}`;
     }
 
-    // Respuesta genérica
-    return `Entiendo tu pregunta sobre "${query}". BEPAMED te ayuda a gestionar tus honorarios médicos. Puedo ayudarte con:
-- Cómo agregar y gestionar prestaciones
-- Entender tus estadísticas y gráficos
-- Gestionar finanzas y contabilidad
-- Configurar conexiones con bancos e instituciones
-- Generar reportes
-
-¿Hay algo específico en lo que pueda ayudarte?`;
+    // Respuesta genérica contextual
+    return `Entiendo tu consulta. Como tu copiloto financiero, puedo ayudarte con:\n\n• **"¿Cómo voy?"** - Resumen de tu situación\n• **"Boletas pendientes"** - Qué falta por facturar\n• **"Agregar prestación"** - Cómo registrar servicios\n• **"Reporte para contador"** - Generar documentos\n• **"Mis finanzas"** - Estado de cuenta\n\n${totalPrestaciones > 0 ? `Actualmente tienes ${totalPrestaciones} prestaciones por $${totalFacturado.toLocaleString("es-CL")}.` : "Empieza registrando tus prestaciones para que pueda darte información personalizada."}\n\n¿En qué te puedo ayudar?`;
   };
 
   return (

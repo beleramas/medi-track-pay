@@ -11,7 +11,7 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
 } from "@/components/ui/sidebar";
-import { Activity, FileText, Building2, BarChart3, Calendar, User, DollarSign, Link2, FileBarChart, Settings, CreditCard, Calculator } from "lucide-react";
+import { Activity, FileText, Building2, BarChart3, Calendar, User, DollarSign, Link2, FileBarChart, Settings, CreditCard, Calculator, Home, Receipt } from "lucide-react";
 import { Link } from "react-router-dom";
 
 interface DashboardSidebarProps {
@@ -21,12 +21,27 @@ interface DashboardSidebarProps {
 
 const menuItems = [
   {
+    title: "Principal",
+    items: [
+      {
+        title: "Inicio",
+        icon: Home,
+        value: "inicio",
+      },
+    ],
+  },
+  {
     title: "Contabilidad",
     items: [
       {
         title: "Prestaciones",
         icon: FileText,
         value: "prestaciones",
+      },
+      {
+        title: "Boletas y Facturas",
+        icon: Receipt,
+        value: "boletas",
       },
       {
         title: "Estadísticas",

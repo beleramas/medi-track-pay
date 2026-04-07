@@ -83,8 +83,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const signUp = async (email: string, password: string, fullName: string) => {
     try {
       const redirectUrl = `${window.location.origin}/dashboard`;
-      
-      const { error } = await supabase.auth.signUp({
+
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -96,28 +96,47 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       });
 
       if (error) {
+        let errorMessage = error.message;
+
+        if (error.message === "User already registered") {
+          errorMessage = "Este email ya está registrado. Intenta iniciar sesión.";
+        } else if (error.message.includes("Email rate limit exceeded")) {
+          errorMessage = "Se han enviado demasiados emails. Espera unos minutos e intenta de nuevo.";
+        } else if (error.message.includes("Signups not allowed")) {
+          errorMessage = "Los registros están deshabilitados en este momento. Contacta al administrador.";
+        }
+
         toast({
           variant: "destructive",
           title: "Error al registrarse",
-          description: error.message === "User already registered"
-            ? "Este email ya está registrado. Intenta iniciar sesión."
-            : error.message,
+          description: errorMessage,
         });
         return { error };
       }
 
-      toast({
-        title: "¡Cuenta creada!",
-        description: "Revisa tu email para confirmar tu cuenta. Te enviamos un enlace de confirmación.",
-        duration: 6000,
-      });
+      // Verificar si el usuario fue auto-confirmado (email confirmation deshabilitada)
+      // o si necesita confirmar por email
+      const needsEmailConfirmation = data.user && !data.session;
+
+      if (needsEmailConfirmation) {
+        toast({
+          title: "¡Cuenta creada!",
+          description: "Revisa tu email para confirmar tu cuenta. Te enviamos un enlace de confirmación.",
+          duration: 6000,
+        });
+      } else {
+        toast({
+          title: "¡Bienvenido!",
+          description: "Tu cuenta ha sido creada exitosamente.",
+        });
+      }
 
       return { error: null };
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Ocurrió un error inesperado.",
+        description: "Ocurrió un error inesperado. Verifica tu conexión a internet.",
       });
       return { error };
     }

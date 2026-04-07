@@ -16,6 +16,9 @@ import { BepamedBankTab } from "@/components/BepamedBankTab";
 import { ReportesTab } from "@/components/ReportesTab";
 import { FinanzasTab } from "@/components/FinanzasTab";
 import { AIChat } from "@/components/AIChat";
+import { OnboardingWizard } from "@/components/OnboardingWizard";
+import { DashboardHome } from "@/components/DashboardHome";
+import { BoletasTab } from "@/components/BoletasTab";
 import {
   SidebarProvider,
   SidebarInset,
@@ -41,7 +44,18 @@ const Dashboard = () => {
   const [prestaciones, setPrestaciones] = useState<Prestacion[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   const [periodoFiltro, setPeriodoFiltro] = useState<string>("all"); // all, month, year
-  const [activeSection, setActiveSection] = useState<string>("prestaciones");
+  const [activeSection, setActiveSection] = useState<string>("inicio");
+  const [showOnboarding, setShowOnboarding] = useState(false);
+
+  // Check if onboarding is needed
+  useEffect(() => {
+    if (user) {
+      const onboardingDone = localStorage.getItem(`onboarding_complete_${user.id}`);
+      if (!onboardingDone) {
+        setShowOnboarding(true);
+      }
+    }
+  }, [user]);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -106,7 +120,9 @@ const Dashboard = () => {
           <div className="flex flex-1 items-center justify-between min-w-0">
             <div className="min-w-0 flex-1">
               <h1 className="text-base sm:text-lg font-semibold truncate">
+                {activeSection === "inicio" && "Inicio"}
                 {activeSection === "prestaciones" && "Prestaciones"}
+                {activeSection === "boletas" && "Boletas y Facturas"}
                 {activeSection === "estadisticas" && "Estadísticas"}
                 {activeSection === "reportes" && "Reportes"}
                 {activeSection === "conexiones" && "Conexiones"}
@@ -141,6 +157,13 @@ const Dashboard = () => {
           </div>
         </header>
         <main className="flex flex-1 flex-col gap-3 sm:gap-4 p-3 sm:p-4 md:p-6 overflow-x-hidden">
+          {activeSection === "inicio" && (
+            <DashboardHome
+              prestaciones={prestaciones}
+              onNavigate={setActiveSection}
+              userName={user.user_metadata?.full_name || user.email || ""}
+            />
+          )}
           {activeSection === "prestaciones" && (
             <PrestacionesTab
               prestaciones={prestaciones}
@@ -152,6 +175,9 @@ const Dashboard = () => {
           )}
           {activeSection === "estadisticas" && (
             <PrestacionesStats prestaciones={prestaciones} periodoFiltro={periodoFiltro} />
+          )}
+          {activeSection === "boletas" && (
+            <BoletasTab prestaciones={prestaciones} />
           )}
           {activeSection === "reportes" && <ReportesTab />}
           {activeSection === "conexiones" && <ConexionesTab />}
@@ -182,6 +208,13 @@ const Dashboard = () => {
         </main>
         <AIChat prestaciones={prestaciones} activeSection={activeSection} />
       </SidebarInset>
+      {showOnboarding && (
+        <OnboardingWizard
+          onComplete={() => setShowOnboarding(false)}
+          userName={user.user_metadata?.full_name || user.email?.split("@")[0] || ""}
+          userId={user.id}
+        />
+      )}
     </SidebarProvider>
   );
 };
