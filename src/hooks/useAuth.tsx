@@ -1,11 +1,16 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { User, Session } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
+// Dummy user type that mimics Supabase User shape
+interface DemoUser {
+  id: string;
+  email: string;
+  user_metadata: { full_name: string };
+}
+
 interface AuthContextType {
-  user: User | null;
-  session: Session | null;
+  user: DemoUser | null;
+  session: any;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
@@ -14,158 +19,80 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Generate a deterministic ID from email
+const emailToId = (email: string) => {
+  let hash = 0;
+  for (let i = 0; i < email.length; i++) {
+    const char = email.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash |= 0;
+  }
+  return "demo-" + Math.abs(hash).toString(16).padStart(8, "0") + "-0000-0000-0000-000000000000";
+};
+
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<DemoUser | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
+  // Check for existing session in localStorage
   useEffect(() => {
-    // Set up auth state listener
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        setLoading(false);
+    const stored = localStorage.getItem("bepamed_demo_user");
+    if (stored) {
+      try {
+        setUser(JSON.parse(stored));
+      } catch {
+        localStorage.removeItem("bepamed_demo_user");
       }
-    );
-
-    // Check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
-    });
-
-    return () => subscription.unsubscribe();
+    }
+    setLoading(false);
   }, []);
 
-  const signIn = async (email: string, password: string) => {
-    try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-      
-      if (error) {
-        let errorMessage = error.message;
-        
-        if (error.message === "Invalid login credentials") {
-          errorMessage = "Credenciales inválidas. Verifica tu email y contraseña.";
-        } else if (error.message.includes("Email not confirmed") || error.message.includes("Email Not confirmed")) {
-          errorMessage = "Tu email no ha sido confirmado. Por favor, revisa tu bandeja de entrada y haz clic en el enlace de confirmación que enviamos.";
-        }
-        
-        toast({
-          variant: "destructive",
-          title: "Error al iniciar sesión",
-          description: errorMessage,
-        });
-        return { error };
-      }
-      
-      toast({
-        title: "¡Bienvenido!",
-        description: "Has iniciado sesión correctamente.",
-      });
-      
-      return { error: null };
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Ocurrió un error inesperado.",
-      });
-      return { error };
-    }
+  const signIn = async (email: string, _password: string) => {
+    const demoUser: DemoUser = {
+      id: emailToId(email),
+      email,
+      user_metadata: { full_name: email.split("@")[0] },
+    };
+    localStorage.setItem("bepamed_demo_user", JSON.stringify(demoUser));
+    setUser(demoUser);
+
+    toast({
+      title: "¡Bienvenido!",
+      description: "Has iniciado sesión correctamente.",
+    });
+    return { error: null };
   };
 
-  const signUp = async (email: string, password: string, fullName: string) => {
-    try {
-      const redirectUrl = `${window.location.origin}/dashboard`;
+  const signUp = async (email: string, _password: string, fullName: string) => {
+    const demoUser: DemoUser = {
+      id: emailToId(email),
+      email,
+      user_metadata: { full_name: fullName },
+    };
+    localStorage.setItem("bepamed_demo_user", JSON.stringify(demoUser));
+    // Flag as demo session so Dashboard seeds data
+    localStorage.setItem("bepamed_demo_session", "true");
+    setUser(demoUser);
 
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: redirectUrl,
-          data: {
-            full_name: fullName,
-          },
-        },
-      });
-
-      if (error) {
-        let errorMessage = error.message;
-
-        if (error.message === "User already registered") {
-          errorMessage = "Este email ya está registrado. Intenta iniciar sesión.";
-        } else if (error.message.includes("Email rate limit exceeded")) {
-          errorMessage = "Se han enviado demasiados emails. Espera unos minutos e intenta de nuevo.";
-        } else if (error.message.includes("Signups not allowed")) {
-          errorMessage = "Los registros están deshabilitados en este momento. Contacta al administrador.";
-        }
-
-        toast({
-          variant: "destructive",
-          title: "Error al registrarse",
-          description: errorMessage,
-        });
-        return { error };
-      }
-
-      // Verificar si el usuario fue auto-confirmado (email confirmation deshabilitada)
-      // o si necesita confirmar por email
-      const needsEmailConfirmation = data.user && !data.session;
-
-      if (needsEmailConfirmation) {
-        toast({
-          title: "¡Cuenta creada!",
-          description: "Revisa tu email para confirmar tu cuenta. Te enviamos un enlace de confirmación.",
-          duration: 6000,
-        });
-      } else {
-        toast({
-          title: "¡Bienvenido!",
-          description: "Tu cuenta ha sido creada exitosamente.",
-        });
-      }
-
-      return { error: null };
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Ocurrió un error inesperado. Verifica tu conexión a internet.",
-      });
-      return { error };
-    }
+    toast({
+      title: "¡Bienvenido!",
+      description: "Tu cuenta ha sido creada exitosamente.",
+    });
+    return { error: null };
   };
 
   const signOut = async () => {
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
-      
-      // Limpiar el estado inmediatamente
-      setUser(null);
-      setSession(null);
-      
-      toast({
-        title: "Sesión cerrada",
-        description: "Has cerrado sesión correctamente.",
-      });
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "No se pudo cerrar sesión correctamente.",
-      });
-    }
+    localStorage.removeItem("bepamed_demo_user");
+    setUser(null);
+    toast({
+      title: "Sesión cerrada",
+      description: "Has cerrado sesión correctamente.",
+    });
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, session: user ? {} : null, loading, signIn, signUp, signOut }}>
       {children}
     </AuthContext.Provider>
   );

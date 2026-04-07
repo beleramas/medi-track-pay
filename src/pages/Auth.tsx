@@ -27,31 +27,13 @@ const Auth = () => {
   const { signIn, signUp, user, loading } = useAuth();
   const navigate = useNavigate();
 
-  const DEMO_EMAIL = "demo@bepamed.cl";
-  const DEMO_PASSWORD = "demo123456";
-  const DEMO_NAME = "Dr. Demo Bepamed";
-
   const handleDemo = async () => {
     setIsDemoLoading(true);
-    try {
-      // Try to sign in first
-      const { error: signInError } = await signIn(DEMO_EMAIL, DEMO_PASSWORD);
-      if (signInError) {
-        // If login fails, create the demo account
-        const { error: signUpError } = await signUp(DEMO_EMAIL, DEMO_PASSWORD, DEMO_NAME);
-        if (signUpError) {
-          console.error("Demo signup error:", signUpError);
-          // Try sign in again in case account exists but first attempt had a glitch
-          await signIn(DEMO_EMAIL, DEMO_PASSWORD);
-        }
-      }
-      // Flag this as a demo session - Dashboard will handle cleanup
-      localStorage.setItem("bepamed_demo_session", "true");
-    } catch (error) {
-      console.error("Demo error:", error);
-    } finally {
-      setIsDemoLoading(false);
-    }
+    // Flag as demo session so Dashboard seeds fresh data and shows onboarding
+    localStorage.setItem("bepamed_demo_session", "true");
+    await signUp("demo@bepamed.cl", "demo", "Dr. Demo Bepamed");
+    navigate("/dashboard");
+    setIsDemoLoading(false);
   };
 
   // Esperar a que termine la carga inicial

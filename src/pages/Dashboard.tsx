@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { LogOut } from "lucide-react";
 import { NotificationsBell } from "@/components/NotificationsBell";
@@ -47,7 +46,34 @@ const Dashboard = () => {
   const [activeSection, setActiveSection] = useState<string>("inicio");
   const [showOnboarding, setShowOnboarding] = useState(false);
 
-  // Check if this is a demo session - clean slate every time
+  const seedDemoData = useCallback((userId: string) => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth();
+
+    const demoData: Prestacion[] = [
+      { id: crypto.randomUUID(), fecha: new Date(y, m, 2).toISOString().split("T")[0], institucion: "Clínica Las Condes", tipo_prestacion: "Consulta General", monto: 45000, estado: "pagada", fecha_pago_estimada: null },
+      { id: crypto.randomUUID(), fecha: new Date(y, m, 3).toISOString().split("T")[0], institucion: "Clínica Las Condes", tipo_prestacion: "Ecografía", monto: 85000, estado: "pagada", fecha_pago_estimada: null },
+      { id: crypto.randomUUID(), fecha: new Date(y, m, 5).toISOString().split("T")[0], institucion: "Hospital Clínico UC", tipo_prestacion: "Cirugía Menor", monto: 350000, estado: "bonificada", fecha_pago_estimada: new Date(y, m, 20).toISOString().split("T")[0] },
+      { id: crypto.randomUUID(), fecha: new Date(y, m, 7).toISOString().split("T")[0], institucion: "Clínica Alemana", tipo_prestacion: "Consulta Especialidad", monto: 65000, estado: "pendiente", fecha_pago_estimada: new Date(y, m + 1, 5).toISOString().split("T")[0] },
+      { id: crypto.randomUUID(), fecha: new Date(y, m, 8).toISOString().split("T")[0], institucion: "Clínica Alemana", tipo_prestacion: "Consulta Especialidad", monto: 65000, estado: "pendiente", fecha_pago_estimada: new Date(y, m + 1, 5).toISOString().split("T")[0] },
+      { id: crypto.randomUUID(), fecha: new Date(y, m, 10).toISOString().split("T")[0], institucion: "Clínica Las Condes", tipo_prestacion: "Consulta General", monto: 45000, estado: "pendiente", fecha_pago_estimada: new Date(y, m + 1, 10).toISOString().split("T")[0] },
+      { id: crypto.randomUUID(), fecha: new Date(y, m, 12).toISOString().split("T")[0], institucion: "Hospital Clínico UC", tipo_prestacion: "Procedimiento Ambulatorio", monto: 180000, estado: "pendiente", fecha_pago_estimada: null },
+      { id: crypto.randomUUID(), fecha: new Date(y, m, 14).toISOString().split("T")[0], institucion: "Clínica Alemana", tipo_prestacion: "Ecografía", monto: 90000, estado: "pendiente", fecha_pago_estimada: null },
+      // Previous month
+      { id: crypto.randomUUID(), fecha: new Date(y, m - 1, 5).toISOString().split("T")[0], institucion: "Clínica Las Condes", tipo_prestacion: "Consulta General", monto: 45000, estado: "pagada", fecha_pago_estimada: null },
+      { id: crypto.randomUUID(), fecha: new Date(y, m - 1, 10).toISOString().split("T")[0], institucion: "Clínica Alemana", tipo_prestacion: "Consulta Especialidad", monto: 65000, estado: "pagada", fecha_pago_estimada: null },
+      { id: crypto.randomUUID(), fecha: new Date(y, m - 1, 15).toISOString().split("T")[0], institucion: "Hospital Clínico UC", tipo_prestacion: "Cirugía Menor", monto: 350000, estado: "pagada", fecha_pago_estimada: null },
+      { id: crypto.randomUUID(), fecha: new Date(y, m - 1, 20).toISOString().split("T")[0], institucion: "Clínica Las Condes", tipo_prestacion: "Ecografía", monto: 85000, estado: "pagada", fecha_pago_estimada: null },
+      { id: crypto.randomUUID(), fecha: new Date(y, m - 1, 25).toISOString().split("T")[0], institucion: "Clínica Alemana", tipo_prestacion: "Procedimiento Ambulatorio", monto: 180000, estado: "pagada", fecha_pago_estimada: null },
+    ];
+
+    localStorage.setItem(`prestaciones_${userId}`, JSON.stringify(demoData));
+    setPrestaciones(demoData);
+    setLoadingData(false);
+  }, []);
+
+  // Check if this is a demo/new session
   useEffect(() => {
     if (user) {
       const isDemo = localStorage.getItem("bepamed_demo_session");
@@ -58,6 +84,7 @@ const Dashboard = () => {
           `clinicas_${user.id}`,
           `boletas_${user.id}`,
           `conexiones_${user.id}`,
+          `prestaciones_${user.id}`,
           `sii_sync_data_${user.id}`,
           `calendario_events_${user.id}`,
           `profile_extended_${user.id}`,
@@ -65,9 +92,7 @@ const Dashboard = () => {
         ];
         keysToRemove.forEach((key) => localStorage.removeItem(key));
         localStorage.removeItem("bepamed_demo_session");
-
-        // Seed demo prestaciones in Supabase
-        seedDemoPrestaciones(user.id);
+        seedDemoData(user.id);
       }
 
       const onboardingDone = localStorage.getItem(`onboarding_complete_${user.id}`);
@@ -75,51 +100,7 @@ const Dashboard = () => {
         setShowOnboarding(true);
       }
     }
-  }, [user]);
-
-  const seedDemoPrestaciones = async (userId: string) => {
-    // Check if demo data already exists for this session
-    const { data: existing } = await supabase
-      .from("prestaciones")
-      .select("id")
-      .eq("user_id", userId)
-      .limit(1);
-
-    // Delete old demo data and insert fresh
-    if (existing && existing.length > 0) {
-      await supabase.from("prestaciones").delete().eq("user_id", userId);
-    }
-
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = now.getMonth();
-
-    const demoPrestaciones = [
-      { fecha: new Date(y, m, 2).toISOString().split("T")[0], institucion: "Clínica Las Condes", tipo_prestacion: "Consulta General", monto: 45000, estado: "pagada" },
-      { fecha: new Date(y, m, 3).toISOString().split("T")[0], institucion: "Clínica Las Condes", tipo_prestacion: "Ecografía", monto: 85000, estado: "pagada" },
-      { fecha: new Date(y, m, 5).toISOString().split("T")[0], institucion: "Hospital Clínico UC", tipo_prestacion: "Cirugía Menor", monto: 350000, estado: "bonificada" },
-      { fecha: new Date(y, m, 7).toISOString().split("T")[0], institucion: "Clínica Alemana", tipo_prestacion: "Consulta Especialidad", monto: 65000, estado: "pendiente" },
-      { fecha: new Date(y, m, 8).toISOString().split("T")[0], institucion: "Clínica Alemana", tipo_prestacion: "Consulta Especialidad", monto: 65000, estado: "pendiente" },
-      { fecha: new Date(y, m, 10).toISOString().split("T")[0], institucion: "Clínica Las Condes", tipo_prestacion: "Consulta General", monto: 45000, estado: "pendiente" },
-      { fecha: new Date(y, m, 12).toISOString().split("T")[0], institucion: "Hospital Clínico UC", tipo_prestacion: "Procedimiento Ambulatorio", monto: 180000, estado: "pendiente" },
-      { fecha: new Date(y, m, 14).toISOString().split("T")[0], institucion: "Clínica Alemana", tipo_prestacion: "Ecografía", monto: 90000, estado: "pendiente" },
-      // Previous month data for comparison
-      { fecha: new Date(y, m - 1, 5).toISOString().split("T")[0], institucion: "Clínica Las Condes", tipo_prestacion: "Consulta General", monto: 45000, estado: "pagada" },
-      { fecha: new Date(y, m - 1, 10).toISOString().split("T")[0], institucion: "Clínica Alemana", tipo_prestacion: "Consulta Especialidad", monto: 65000, estado: "pagada" },
-      { fecha: new Date(y, m - 1, 15).toISOString().split("T")[0], institucion: "Hospital Clínico UC", tipo_prestacion: "Cirugía Menor", monto: 350000, estado: "pagada" },
-      { fecha: new Date(y, m - 1, 20).toISOString().split("T")[0], institucion: "Clínica Las Condes", tipo_prestacion: "Ecografía", monto: 85000, estado: "pagada" },
-      { fecha: new Date(y, m - 1, 25).toISOString().split("T")[0], institucion: "Clínica Alemana", tipo_prestacion: "Procedimiento Ambulatorio", monto: 180000, estado: "pagada" },
-    ];
-
-    const inserts = demoPrestaciones.map((p) => ({
-      ...p,
-      user_id: userId,
-    }));
-
-    await supabase.from("prestaciones").insert(inserts);
-    // Refresh data
-    fetchPrestaciones();
-  };
+  }, [user, seedDemoData]);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -133,15 +114,13 @@ const Dashboard = () => {
     }
   }, [user]);
 
-  const fetchPrestaciones = async () => {
+  const fetchPrestaciones = () => {
+    if (!user) return;
     try {
-      const { data, error } = await supabase
-        .from("prestaciones")
-        .select("*")
-        .order("fecha", { ascending: false });
-
-      if (error) throw error;
-      setPrestaciones(data || []);
+      const stored = localStorage.getItem(`prestaciones_${user.id}`);
+      const data: Prestacion[] = stored ? JSON.parse(stored) : [];
+      data.sort((a, b) => b.fecha.localeCompare(a.fecha));
+      setPrestaciones(data);
     } catch (error) {
       console.error("Error fetching prestaciones:", error);
     } finally {
