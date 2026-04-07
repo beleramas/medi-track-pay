@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Activity } from "lucide-react";
+import { Activity, Play } from "lucide-react";
 import { Link } from "react-router-dom";
 import { z } from "zod";
 
@@ -23,8 +23,36 @@ const signupSchema = z.object({
 
 const Auth = () => {
   const [isLoading, setIsLoading] = useState(false);
+  const [isDemoLoading, setIsDemoLoading] = useState(false);
   const { signIn, signUp, user, loading } = useAuth();
   const navigate = useNavigate();
+
+  const DEMO_EMAIL = "demo@bepamed.cl";
+  const DEMO_PASSWORD = "demo123456";
+  const DEMO_NAME = "Dr. Demo Bepamed";
+
+  const handleDemo = async () => {
+    setIsDemoLoading(true);
+    try {
+      // Try to sign in first
+      const { error: signInError } = await signIn(DEMO_EMAIL, DEMO_PASSWORD);
+      if (signInError) {
+        // If login fails, create the demo account
+        const { error: signUpError } = await signUp(DEMO_EMAIL, DEMO_PASSWORD, DEMO_NAME);
+        if (signUpError) {
+          console.error("Demo signup error:", signUpError);
+          // Try sign in again in case account exists but first attempt had a glitch
+          await signIn(DEMO_EMAIL, DEMO_PASSWORD);
+        }
+      }
+      // Flag this as a demo session - Dashboard will handle cleanup
+      localStorage.setItem("bepamed_demo_session", "true");
+    } catch (error) {
+      console.error("Demo error:", error);
+    } finally {
+      setIsDemoLoading(false);
+    }
+  };
 
   // Esperar a que termine la carga inicial
   useEffect(() => {
@@ -205,6 +233,34 @@ const Auth = () => {
             </Card>
           </TabsContent>
         </Tabs>
+
+        <div className="relative">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t" />
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-background px-2 text-muted-foreground">o</span>
+          </div>
+        </div>
+
+        <Button
+          variant="outline"
+          className="w-full h-12 border-dashed border-2 hover:border-primary hover:bg-primary/5 transition-all"
+          onClick={handleDemo}
+          disabled={isDemoLoading || isLoading}
+        >
+          {isDemoLoading ? (
+            <>
+              <div className="h-4 w-4 mr-2 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+              Preparando demo...
+            </>
+          ) : (
+            <>
+              <Play className="h-4 w-4 mr-2" />
+              Probar Demo (sin registro)
+            </>
+          )}
+        </Button>
 
         <p className="text-center text-sm text-muted-foreground">
           <Link to="/" className="hover:text-primary transition-colors">
