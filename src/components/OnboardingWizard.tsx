@@ -158,22 +158,8 @@ export function OnboardingWizard({
   const handleComplete = async () => {
     setIsCompleting(true);
     try {
-      // Update profile specialty in Supabase
-      const { error } = await supabase
-        .from("profiles")
-        .update({ specialty })
-        .eq("id", userId);
-
-      if (error) {
-        console.error("Error updating profile:", error);
-        toast({
-          title: "Error al guardar",
-          description: "No se pudo actualizar tu perfil. Por favor intenta de nuevo.",
-          variant: "destructive",
-        });
-        setIsCompleting(false);
-        return;
-      }
+      // Save specialty to localStorage (demo mode)
+      localStorage.setItem(`profile_specialty_${userId}`, specialty);
 
       // Save clinics to localStorage
       localStorage.setItem(`clinicas_${userId}`, JSON.stringify(clinicas));
