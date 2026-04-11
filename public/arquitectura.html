@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arquitectura Agéntica - BEPAMED</title>
+    <style>
+        :root {
+            --blue: #2563eb;
+            --teal: #06b6d4;
+            --amber: #f59e0b;
+            --emerald: #10b981;
+            --violet: #8b5cf6;
+            --sky: #3b82f6;
+            --pink: #ec4899;
+            --red: #ef4444;
+            --gray-50: #f8fafc;
+            --gray-100: #f1f5f9;
+            --gray-200: #e2e8f0;
+            --gray-500: #64748b;
+            --gray-700: #334155;
+            --gray-900: #0f172a;
+        }
+
+        @page { size: A4; margin: 1.5cm; }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--gray-700);
+            background: #fff;
+        }
+
+        .hero {
+            background: linear-gradient(135deg, var(--blue), var(--teal));
+            color: #fff;
+            padding: 60px 40px;
+            text-align: center;
+        }
+        .hero-logo { font-size: 14px; letter-spacing: 4px; text-transform: uppercase; opacity: 0.8; margin-bottom: 12px; }
+        .hero h1 { font-size: 42px; font-weight: 800; margin-bottom: 12px; }
+        .hero .subtitle { font-size: 18px; opacity: 0.9; max-width: 600px; margin: 0 auto 16px; }
+        .hero .meta { font-size: 13px; opacity: 0.6; }
+
+        .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+        section { padding: 48px 0; }
+        section + section { border-top: 1px solid var(--gray-200); }
+
+        h2 { font-size: 28px; color: var(--gray-900); margin-bottom: 8px; }
+        h2 span { color: var(--blue); }
+        .section-sub { color: var(--gray-500); font-size: 15px; margin-bottom: 32px; }
+
+        /* Metrics */
+        .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 24px; }
+        .metric-card {
+            text-align: center; padding: 24px 16px; border-radius: 12px;
+            background: var(--gray-50); border: 1px solid var(--gray-200);
+        }
+        .metric-card .number { font-size: 32px; font-weight: 800; color: var(--blue); }
+        .metric-card .label { font-size: 14px; color: var(--gray-500); margin-top: 4px; }
+
+        /* Diagram */
+        .diagram-container {
+            position: relative; width: 100%; max-width: 650px; height: 650px;
+            margin: 40px auto;
+        }
+        .diagram-svg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0;
+        }
+        .diagram-svg line {
+            stroke: var(--gray-200); stroke-width: 2; stroke-dasharray: 6 4;
+        }
+        .node {
+            position: absolute; transform: translate(-50%, -50%);
+            border-radius: 16px; padding: 14px 18px; text-align: center;
+            background: #fff; border: 2px solid var(--gray-200);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08); z-index: 1;
+            transition: transform 0.2s, box-shadow 0.2s;
+            min-width: 140px;
+        }
+        .node:hover { transform: translate(-50%, -50%) translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
+        .node .emoji { font-size: 28px; display: block; margin-bottom: 6px; }
+        .node .name { font-size: 13px; font-weight: 700; color: var(--gray-900); }
+
+        .node-center {
+            top: 50%; left: 50%; min-width: 170px; padding: 20px;
+            border-color: var(--blue); background: linear-gradient(135deg, #eff6ff, #ecfeff);
+            animation: pulse 2.5s ease-in-out infinite;
+        }
+        .node-center .name { font-size: 15px; color: var(--blue); }
+
+        .node-user { top: 4%; left: 50%; border-color: var(--gray-500); background: var(--gray-50); }
+
+        .node-financiero { top: 28%; left: 88%; border-color: var(--amber); }
+        .node-contable { top: 68%; left: 88%; border-color: var(--emerald); }
+        .node-agenda { top: 90%; left: 65%; border-color: var(--violet); }
+        .node-estadisticas { top: 90%; left: 35%; border-color: var(--sky); }
+        .node-inversiones { top: 68%; left: 12%; border-color: var(--pink); }
+        .node-alertas { top: 28%; left: 12%; border-color: var(--red); }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(37,99,235,0.3); }
+            50% { box-shadow: 0 0 0 16px rgba(37,99,235,0); }
+        }
+
+        /* Agent cards */
+        .agents-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .agent-card {
+            border-radius: 12px; padding: 24px; background: #fff;
+            border: 1px solid var(--gray-200); border-left: 5px solid var(--blue);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .agent-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
+        .agent-card h3 { font-size: 17px; margin-bottom: 12px; color: var(--gray-900); }
+        .agent-card h3 .emoji { font-size: 22px; margin-right: 8px; }
+        .agent-card .badge {
+            display: inline-block; padding: 2px 10px; border-radius: 20px;
+            font-size: 11px; font-weight: 700; margin-left: 8px; vertical-align: middle;
+        }
+        .badge-activo { background: #d1fae5; color: #065f46; }
+        .badge-desarrollo { background: #fef3c7; color: #92400e; }
+        .badge-planificado { background: var(--gray-100); color: var(--gray-500); }
+
+        .agent-card h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--gray-500); margin: 14px 0 8px; }
+        .agent-card ul { list-style: none; padding: 0; }
+        .agent-card ul li { font-size: 13px; padding: 3px 0; padding-left: 16px; position: relative; color: var(--gray-700); }
+        .agent-card ul li::before { content: "→"; position: absolute; left: 0; color: var(--gray-500); }
+        .tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .tool-badge {
+            font-size: 11px; padding: 3px 10px; border-radius: 20px;
+            background: var(--gray-100); color: var(--gray-500); border: 1px solid var(--gray-200);
+        }
+
+        .card-financiero { border-left-color: var(--amber); }
+        .card-contable { border-left-color: var(--emerald); }
+        .card-agenda { border-left-color: var(--violet); }
+        .card-estadisticas { border-left-color: var(--sky); }
+        .card-inversiones { border-left-color: var(--pink); }
+        .card-alertas { border-left-color: var(--red); }
+
+        /* Flow diagrams */
+        .flow { margin: 28px 0; }
+        .flow-title { font-size: 15px; font-weight: 700; color: var(--gray-900); margin-bottom: 12px; }
+        .flow-title .quote { color: var(--blue); font-style: italic; }
+        .flow-steps {
+            display: flex; align-items: stretch; gap: 0; flex-wrap: wrap;
+        }
+        .flow-step {
+            flex: 1; min-width: 120px; padding: 14px 12px; text-align: center;
+            background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px;
+            font-size: 12px; line-height: 1.5; position: relative;
+        }
+        .flow-step .step-agent { font-weight: 700; color: var(--gray-900); display: block; margin-bottom: 4px; }
+        .flow-arrow {
+            display: flex; align-items: center; padding: 0 6px; font-size: 20px; color: var(--blue); font-weight: 700;
+        }
+        .flow-step-highlight { background: linear-gradient(135deg, #eff6ff, #ecfeff); border-color: var(--blue); }
+
+        /* Tech stack */
+        .stack-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        .stack-item {
+            padding: 20px; border-radius: 12px; background: var(--gray-50);
+            border: 1px solid var(--gray-200); text-align: center;
+        }
+        .stack-item .stack-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--gray-500); margin-bottom: 6px; }
+        .stack-item .stack-value { font-size: 14px; font-weight: 700; color: var(--gray-900); }
+
+        /* Footer */
+        .footer {
+            text-align: center; padding: 32px 24px; margin-top: 40px;
+            border-top: 2px solid var(--blue); color: var(--gray-500); font-size: 13px;
+        }
+        .footer strong { color: var(--blue); }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .agents-grid { grid-template-columns: repeat(2, 1fr); }
+            .stack-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 768px) {
+            .hero { padding: 40px 20px; }
+            .hero h1 { font-size: 28px; }
+            .metrics { grid-template-columns: 1fr; }
+            .agents-grid { grid-template-columns: 1fr; }
+            .stack-grid { grid-template-columns: 1fr; }
+            .diagram-container { height: auto; max-width: 100%; }
+            .diagram-svg { display: none; }
+            .node {
+                position: relative !important; transform: none !important;
+                top: auto !important; left: auto !important;
+                margin: 8px auto; display: block; max-width: 280px;
+            }
+            .node:hover { transform: translateY(-2px) !important; }
+            .flow-steps { flex-direction: column; }
+            .flow-arrow { justify-content: center; transform: rotate(90deg); padding: 4px 0; }
+        }
+
+        /* Print */
+        @media print {
+            .hero { padding: 30px 20px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .node, .agent-card, .flow-step, .stack-item { page-break-inside: avoid; }
+            .node { animation: none; }
+            body { font-size: 11px; }
+            section { padding: 24px 0; }
+        }
+    </style>
+</head>
+<body>
+
+<header class="hero">
+    <div class="hero-logo">◆ BEPAMED</div>
+    <h1>Arquitectura Agéntica</h1>
+    <p class="subtitle">Copiloto inteligente para profesionales de la salud</p>
+    <p class="meta">Abril 2026 · v1.0 · Documento Confidencial</p>
+</header>
+
+<div class="container">
+
+<!-- RESUMEN EJECUTIVO -->
+<section>
+    <h2><span>01.</span> Resumen Ejecutivo</h2>
+    <p class="section-sub">Cómo funciona el copiloto de BEPAMED</p>
+    <p style="font-size:15px; max-width:800px; margin-bottom:16px;">
+        BEPAMED utiliza una <strong>arquitectura multi-agente</strong> donde un copiloto central impulsado por inteligencia artificial interpreta las necesidades del profesional de salud y orquesta agentes especializados en tiempo real. Cada agente tiene expertise de dominio específico, herramientas propias y conexiones con sistemas externos.
+    </p>
+    <p style="font-size:15px; max-width:800px; margin-bottom:24px;">
+        En vez de navegar por módulos, el médico simplemente conversa con el copiloto: <em>"¿Cuánto me deben las clínicas?"</em>, <em>"Genera las boletas de este mes"</em>, <em>"¿Cómo voy comparado con el mes pasado?"</em>. El copiloto clasifica la intención, invoca los agentes necesarios, y entrega una respuesta integrada con acciones ejecutables.
+    </p>
+    <div class="metrics">
+        <div class="metric-card">
+            <div class="number">7</div>
+            <div class="label">Agentes Especializados</div>
+        </div>
+        <div class="metric-card">
+            <div class="number">RT</div>
+            <div class="label">Orquestación en Tiempo Real</div>
+        </div>
+        <div class="metric-card">
+            <div class="number">10+</div>
+            <div class="label">Integraciones Externas</div>
+        </div>
+    </div>
+</section>
+
+<!-- DIAGRAMA -->
+<section>
+    <h2><span>02.</span> Diagrama de Orquestación</h2>
+    <p class="section-sub">El copiloto como hub central que conecta todos los agentes</p>
+
+    <div class="diagram-container">
+        <svg class="diagram-svg" viewBox="0 0 650 650" fill="none">
+            <!-- User to Center -->
+            <line x1="325" y1="56" x2="325" y2="290" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 4"/>
+            <!-- Center to agents -->
+            <line x1="380" y1="325" x2="545" y2="182"/>
+            <line x1="380" y1="340" x2="545" y2="442"/>
+            <line x1="350" y1="375" x2="422" y2="565"/>
+            <line x1="300" y1="375" x2="228" y2="565"/>
+            <line x1="270" y1="340" x2="105" y2="442"/>
+            <line x1="270" y1="325" x2="105" y2="182"/>
+        </svg>
+
+        <div class="node node-user">
+            <span class="emoji">👤</span>
+            <span class="name">Usuario (Médico)</span>
+        </div>
+        <div class="node node-center">
+            <span class="emoji">🧠</span>
+            <span class="name">Copiloto Central</span>
+        </div>
+        <div class="node node-financiero">
+            <span class="emoji">💰</span>
+            <span class="name">Financiero</span>
+        </div>
+        <div class="node node-contable">
+            <span class="emoji">🧾</span>
+            <span class="name">Contable</span>
+        </div>
+        <div class="node node-agenda">
+            <span class="emoji">📅</span>
+            <span class="name">Agenda</span>
+        </div>
+        <div class="node node-estadisticas">
+            <span class="emoji">📊</span>
+            <span class="name">Estadísticas</span>
+        </div>
+        <div class="node node-inversiones">
+            <span class="emoji">📈</span>
+            <span class="name">Inversiones</span>
+        </div>
+        <div class="node node-alertas">
+            <span class="emoji">🔔</span>
+            <span class="name">Alertas</span>
+        </div>
+    </div>
+</section>
+
+<!-- DETALLE AGENTES -->
+<section>
+    <h2><span>03.</span> Agentes Especializados</h2>
+    <p class="section-sub">Cada agente tiene responsabilidades, herramientas y conexiones propias</p>
+
+    <div class="agents-grid">
+        <!-- Financiero -->
+        <div class="agent-card card-financiero">
+            <h3><span class="emoji">💰</span>Agente Financiero <span class="badge badge-desarrollo">En Desarrollo</span></h3>
+            <h4>Responsabilidades</h4>
+            <ul>
+                <li>Sincronizar datos del SII (boletas, facturas, F29)</li>
+                <li>Conectar con bancos (movimientos, saldos)</li>
+                <li>Obtener pagos de clínicas y centros</li>
+                <li>Conciliación automática pago ↔ boleta</li>
+                <li>Consultar estado en Isapres/Fonasa</li>
+            </ul>
+            <h4>Herramientas</h4>
+            <div class="tools">
+                <span class="tool-badge">SII API</span>
+                <span class="tool-badge">Puppeteer</span>
+                <span class="tool-badge">APIs Bancarias</span>
+                <span class="tool-badge">Portal Clínicas</span>
+            </div>
+        </div>
+
+        <!-- Contable -->
+        <div class="agent-card card-contable">
+            <h3><span class="emoji">🧾</span>Agente Contable <span class="badge badge-activo">Activo</span></h3>
+            <h4>Responsabilidades</h4>
+            <ul>
+                <li>Emisión de boletas de honorarios</li>
+                <li>Emisión de facturas electrónicas</li>
+                <li>Cálculo de PPM e impuestos</li>
+                <li>Generación de F29 y declaraciones</li>
+                <li>Exportar datos para contador</li>
+            </ul>
+            <h4>Herramientas</h4>
+            <div class="tools">
+                <span class="tool-badge">SII DTE</span>
+                <span class="tool-badge">Motor de Cálculo</span>
+                <span class="tool-badge">PDF Generator</span>
+                <span class="tool-badge">Excel Export</span>
+            </div>
+        </div>
+
+        <!-- Agenda -->
+        <div class="agent-card card-agenda">
+            <h3><span class="emoji">📅</span>Agente Agenda <span class="badge badge-activo">Activo</span></h3>
+            <h4>Responsabilidades</h4>
+            <ul>
+                <li>Gestión agenda multi-clínica</li>
+                <li>Registro de procedimientos realizados</li>
+                <li>Seguimiento de pacientes</li>
+                <li>Sincronización Google Calendar</li>
+                <li>Auto-registro agenda → prestación</li>
+            </ul>
+            <h4>Herramientas</h4>
+            <div class="tools">
+                <span class="tool-badge">Google Calendar</span>
+                <span class="tool-badge">Calendario Interno</span>
+                <span class="tool-badge">Push Notifications</span>
+            </div>
+        </div>
+
+        <!-- Estadísticas -->
+        <div class="agent-card card-estadisticas">
+            <h3><span class="emoji">📊</span>Agente Estadísticas <span class="badge badge-activo">Activo</span></h3>
+            <h4>Responsabilidades</h4>
+            <ul>
+                <li>Análisis de facturación mensual/anual</li>
+                <li>Comparativas entre períodos</li>
+                <li>Rentabilidad por clínica y procedimiento</li>
+                <li>Proyecciones de ingreso</li>
+                <li>Generación de reportes PDF/Excel</li>
+            </ul>
+            <h4>Herramientas</h4>
+            <div class="tools">
+                <span class="tool-badge">Recharts</span>
+                <span class="tool-badge">Motor Analítico</span>
+                <span class="tool-badge">Export PDF/XLS</span>
+            </div>
+        </div>
+
+        <!-- Inversiones -->
+        <div class="agent-card card-inversiones">
+            <h3><span class="emoji">📈</span>Agente Inversiones <span class="badge badge-planificado">Planificado</span></h3>
+            <h4>Responsabilidades</h4>
+            <ul>
+                <li>Gestión patrimonial personalizada</li>
+                <li>Recomendaciones según perfil de riesgo</li>
+                <li>Seguimiento de fondos e inversiones</li>
+                <li>Simulaciones de ahorro</li>
+                <li>Seguros y créditos preferenciales</li>
+            </ul>
+            <h4>Herramientas</h4>
+            <div class="tools">
+                <span class="tool-badge">APIs Mercados</span>
+                <span class="tool-badge">Simulador</span>
+                <span class="tool-badge">Perfil de Riesgo</span>
+            </div>
+        </div>
+
+        <!-- Alertas -->
+        <div class="agent-card card-alertas">
+            <h3><span class="emoji">🔔</span>Agente Alertas <span class="badge badge-activo">Activo</span></h3>
+            <h4>Responsabilidades</h4>
+            <ul>
+                <li>Prestaciones pendientes +30 días</li>
+                <li>Boletas sin emitir</li>
+                <li>Vencimiento declaraciones SII</li>
+                <li>Pagos próximos por cobrar</li>
+                <li>Detección de anomalías</li>
+            </ul>
+            <h4>Herramientas</h4>
+            <div class="tools">
+                <span class="tool-badge">Motor de Reglas</span>
+                <span class="tool-badge">Notificaciones</span>
+                <span class="tool-badge">Cron Jobs</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FLUJOS -->
+<section>
+    <h2><span>04.</span> Flujos de Orquestación</h2>
+    <p class="section-sub">Ejemplos concretos de cómo el copiloto orquesta los agentes</p>
+
+    <div class="flow">
+        <div class="flow-title">Ejemplo 1: <span class="quote">"¿Cuánto me deben las clínicas?"</span></div>
+        <div class="flow-steps">
+            <div class="flow-step">
+                <span class="step-agent">👤 Usuario</span>
+                Pregunta en el chat
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step flow-step-highlight">
+                <span class="step-agent">🧠 Copiloto</span>
+                Clasifica: consulta financiera + contable
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">
+                <span class="step-agent">💰 Financiero + 🧾 Contable</span>
+                Prestaciones pendientes por clínica + boletas emitidas
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step flow-step-highlight">
+                <span class="step-agent">🧠 Copiloto</span>
+                "Alemana: $220K · UC: $530K. ¿Genero las boletas?"
+            </div>
+        </div>
+    </div>
+
+    <div class="flow">
+        <div class="flow-title">Ejemplo 2: <span class="quote">"Genera las boletas de este mes"</span></div>
+        <div class="flow-steps">
+            <div class="flow-step">
+                <span class="step-agent">👤 Usuario</span>
+                Solicita acción
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step flow-step-highlight">
+                <span class="step-agent">🧠 Copiloto</span>
+                Clasifica: facturación
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">
+                <span class="step-agent">🧾 Contable</span>
+                Agrupa por clínica, genera documentos
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">
+                <span class="step-agent">💰 Financiero</span>
+                Valida datos SII
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step flow-step-highlight">
+                <span class="step-agent">🧠 Copiloto</span>
+                "Generé 3 boletas por $750K total"
+            </div>
+        </div>
+    </div>
+
+    <div class="flow">
+        <div class="flow-title">Ejemplo 3: <span class="quote">Flujo Proactivo (sin pregunta del usuario)</span></div>
+        <div class="flow-steps">
+            <div class="flow-step">
+                <span class="step-agent">🔔 Alertas</span>
+                Cron diario: detecta 5 prestaciones +30 días
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step flow-step-highlight">
+                <span class="step-agent">🧠 Copiloto</span>
+                Genera alerta contextual
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">
+                <span class="step-agent">📱 Feed</span>
+                "5 prestaciones vencidas por $445K" [Generar boletas →]
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- STACK -->
+<section>
+    <h2><span>05.</span> Stack Técnico</h2>
+    <p class="section-sub">Tecnologías que soportan la arquitectura</p>
+
+    <div class="stack-grid">
+        <div class="stack-item">
+            <div class="stack-label">Orquestador</div>
+            <div class="stack-value">Claude API + Tool Use</div>
+        </div>
+        <div class="stack-item">
+            <div class="stack-label">Agentes</div>
+            <div class="stack-value">Vercel Serverless + Supabase Edge</div>
+        </div>
+        <div class="stack-item">
+            <div class="stack-label">Base de Datos</div>
+            <div class="stack-value">Supabase PostgreSQL + RLS</div>
+        </div>
+        <div class="stack-item">
+            <div class="stack-label">Frontend</div>
+            <div class="stack-value">React 18 + TypeScript + shadcn/ui</div>
+        </div>
+        <div class="stack-item">
+            <div class="stack-label">Integraciones</div>
+            <div class="stack-value">SII · Bancos · Google Calendar · Isapres</div>
+        </div>
+        <div class="stack-item">
+            <div class="stack-label">Seguridad</div>
+            <div class="stack-value">Row Level Security · JWT · Zod</div>
+        </div>
+    </div>
+</section>
+
+</div>
+
+<footer class="footer">
+    <strong>BEPAMED</strong> © 2026 · Documento Confidencial<br>
+    <span style="font-size:11px; margin-top:8px; display:inline-block;">Para exportar a PDF: Ctrl+P → Guardar como PDF</span>
+</footer>
+
+</body>
+</html>
