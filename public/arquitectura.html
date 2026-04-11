@@ -6,544 +6,579 @@
     <title>Arquitectura Agéntica - BEPAMED</title>
     <style>
         :root {
-            --blue: #2563eb;
+            --bg: #1a1a2e;
+            --bg-surface: #16213e;
+            --bg-node: #0f3460;
+            --bg-panel: #1e293b;
+            --border: #334155;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+            --blue: #3b82f6;
             --teal: #06b6d4;
             --amber: #f59e0b;
             --emerald: #10b981;
             --violet: #8b5cf6;
-            --sky: #3b82f6;
+            --sky: #38bdf8;
             --pink: #ec4899;
             --red: #ef4444;
-            --gray-50: #f8fafc;
-            --gray-100: #f1f5f9;
-            --gray-200: #e2e8f0;
-            --gray-500: #64748b;
-            --gray-700: #334155;
-            --gray-900: #0f172a;
         }
-
-        @page { size: A4; margin: 1.5cm; }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            line-height: 1.6;
-            color: var(--gray-700);
-            background: #fff;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
         }
 
-        .hero {
+        /* Top bar */
+        .topbar {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 24px; background: var(--bg-surface);
+            border-bottom: 1px solid var(--border); position: fixed;
+            top: 0; left: 0; right: 0; z-index: 100;
+        }
+        .topbar-left { display: flex; align-items: center; gap: 12px; }
+        .topbar-logo {
+            font-size: 16px; font-weight: 800; letter-spacing: 1px;
             background: linear-gradient(135deg, var(--blue), var(--teal));
-            color: #fff;
-            padding: 60px 40px;
-            text-align: center;
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
         }
-        .hero-logo { font-size: 14px; letter-spacing: 4px; text-transform: uppercase; opacity: 0.8; margin-bottom: 12px; }
-        .hero h1 { font-size: 42px; font-weight: 800; margin-bottom: 12px; }
-        .hero .subtitle { font-size: 18px; opacity: 0.9; max-width: 600px; margin: 0 auto 16px; }
-        .hero .meta { font-size: 13px; opacity: 0.6; }
-
-        .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
-
-        section { padding: 48px 0; }
-        section + section { border-top: 1px solid var(--gray-200); }
-
-        h2 { font-size: 28px; color: var(--gray-900); margin-bottom: 8px; }
-        h2 span { color: var(--blue); }
-        .section-sub { color: var(--gray-500); font-size: 15px; margin-bottom: 32px; }
-
-        /* Metrics */
-        .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 24px; }
-        .metric-card {
-            text-align: center; padding: 24px 16px; border-radius: 12px;
-            background: var(--gray-50); border: 1px solid var(--gray-200);
+        .topbar-divider { width: 1px; height: 20px; background: var(--border); }
+        .topbar-title { font-size: 13px; color: var(--text-muted); }
+        .topbar-right { display: flex; align-items: center; gap: 16px; }
+        .topbar-badge {
+            font-size: 11px; padding: 4px 12px; border-radius: 20px;
+            background: rgba(16,185,129,0.15); color: var(--emerald); border: 1px solid rgba(16,185,129,0.3);
         }
-        .metric-card .number { font-size: 32px; font-weight: 800; color: var(--blue); }
-        .metric-card .label { font-size: 14px; color: var(--gray-500); margin-top: 4px; }
+        .topbar-version { font-size: 11px; color: var(--text-muted); }
 
-        /* Diagram */
-        .diagram-container {
-            position: relative; width: 100%; max-width: 650px; height: 650px;
-            margin: 40px auto;
+        /* Canvas */
+        .canvas {
+            margin-top: 49px; position: relative; width: 100%; height: calc(100vh - 49px);
+            background:
+                radial-gradient(circle at 50% 50%, rgba(59,130,246,0.03) 0%, transparent 70%),
+                linear-gradient(rgba(51,65,85,0.3) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(51,65,85,0.3) 1px, transparent 1px);
+            background-size: 100% 100%, 24px 24px, 24px 24px;
+            overflow: hidden;
         }
-        .diagram-svg {
+
+        /* SVG connections */
+        .connections {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            z-index: 0;
+            pointer-events: none; z-index: 1;
         }
-        .diagram-svg line {
-            stroke: var(--gray-200); stroke-width: 2; stroke-dasharray: 6 4;
+        .conn-line {
+            stroke: var(--border); stroke-width: 2; fill: none;
+            stroke-dasharray: 8 4; opacity: 0.6;
         }
+        .conn-line-active {
+            stroke: var(--blue); stroke-width: 2.5; opacity: 0.8;
+            stroke-dasharray: none;
+        }
+        .conn-dot {
+            fill: var(--blue); r: 4;
+        }
+
+        /* Nodes */
         .node {
             position: absolute; transform: translate(-50%, -50%);
-            border-radius: 16px; padding: 14px 18px; text-align: center;
-            background: #fff; border: 2px solid var(--gray-200);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.08); z-index: 1;
-            transition: transform 0.2s, box-shadow 0.2s;
-            min-width: 140px;
+            background: var(--bg-node); border: 2px solid var(--border);
+            border-radius: 12px; padding: 16px 20px; text-align: center;
+            cursor: pointer; z-index: 10; min-width: 130px;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
         }
-        .node:hover { transform: translate(-50%, -50%) translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
-        .node .emoji { font-size: 28px; display: block; margin-bottom: 6px; }
-        .node .name { font-size: 13px; font-weight: 700; color: var(--gray-900); }
+        .node:hover {
+            transform: translate(-50%, -50%) scale(1.08);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            z-index: 20;
+        }
+        .node.active {
+            border-color: var(--blue);
+            box-shadow: 0 0 0 4px rgba(59,130,246,0.2), 0 8px 32px rgba(0,0,0,0.5);
+        }
+        .node-emoji { font-size: 32px; display: block; margin-bottom: 8px; line-height: 1; }
+        .node-name { font-size: 12px; font-weight: 700; color: var(--text); white-space: nowrap; }
+        .node-status {
+            font-size: 9px; margin-top: 6px; padding: 2px 8px; border-radius: 10px;
+            display: inline-block; font-weight: 600; letter-spacing: 0.5px;
+        }
+        .status-activo { background: rgba(16,185,129,0.15); color: var(--emerald); }
+        .status-desarrollo { background: rgba(245,158,11,0.15); color: var(--amber); }
+        .status-planificado { background: rgba(148,163,184,0.15); color: var(--text-muted); }
 
+        /* Center node */
         .node-center {
-            top: 50%; left: 50%; min-width: 170px; padding: 20px;
-            border-color: var(--blue); background: linear-gradient(135deg, #eff6ff, #ecfeff);
-            animation: pulse 2.5s ease-in-out infinite;
+            min-width: 160px; padding: 20px 24px;
+            background: linear-gradient(135deg, #1e3a5f, #0f3460);
+            border-color: var(--blue);
+            animation: glow 3s ease-in-out infinite;
         }
-        .node-center .name { font-size: 15px; color: var(--blue); }
-
-        .node-user { top: 4%; left: 50%; border-color: var(--gray-500); background: var(--gray-50); }
-
-        .node-financiero { top: 28%; left: 88%; border-color: var(--amber); }
-        .node-contable { top: 68%; left: 88%; border-color: var(--emerald); }
-        .node-agenda { top: 90%; left: 65%; border-color: var(--violet); }
-        .node-estadisticas { top: 90%; left: 35%; border-color: var(--sky); }
-        .node-inversiones { top: 68%; left: 12%; border-color: var(--pink); }
-        .node-alertas { top: 28%; left: 12%; border-color: var(--red); }
-
-        @keyframes pulse {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(37,99,235,0.3); }
-            50% { box-shadow: 0 0 0 16px rgba(37,99,235,0); }
+        .node-center .node-name { font-size: 14px; color: var(--sky); }
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(59,130,246,0.3), 0 4px 20px rgba(0,0,0,0.3); }
+            50% { box-shadow: 0 0 0 12px rgba(59,130,246,0), 0 4px 20px rgba(0,0,0,0.3); }
         }
 
-        /* Agent cards */
-        .agents-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-        .agent-card {
-            border-radius: 12px; padding: 24px; background: #fff;
-            border: 1px solid var(--gray-200); border-left: 5px solid var(--blue);
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-        .agent-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
-        .agent-card h3 { font-size: 17px; margin-bottom: 12px; color: var(--gray-900); }
-        .agent-card h3 .emoji { font-size: 22px; margin-right: 8px; }
-        .agent-card .badge {
-            display: inline-block; padding: 2px 10px; border-radius: 20px;
-            font-size: 11px; font-weight: 700; margin-left: 8px; vertical-align: middle;
-        }
-        .badge-activo { background: #d1fae5; color: #065f46; }
-        .badge-desarrollo { background: #fef3c7; color: #92400e; }
-        .badge-planificado { background: var(--gray-100); color: var(--gray-500); }
-
-        .agent-card h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--gray-500); margin: 14px 0 8px; }
-        .agent-card ul { list-style: none; padding: 0; }
-        .agent-card ul li { font-size: 13px; padding: 3px 0; padding-left: 16px; position: relative; color: var(--gray-700); }
-        .agent-card ul li::before { content: "→"; position: absolute; left: 0; color: var(--gray-500); }
-        .tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-        .tool-badge {
-            font-size: 11px; padding: 3px 10px; border-radius: 20px;
-            background: var(--gray-100); color: var(--gray-500); border: 1px solid var(--gray-200);
+        /* User node */
+        .node-user {
+            background: var(--bg-surface); border-color: var(--text-muted);
+            border-style: dashed;
         }
 
-        .card-financiero { border-left-color: var(--amber); }
-        .card-contable { border-left-color: var(--emerald); }
-        .card-agenda { border-left-color: var(--violet); }
-        .card-estadisticas { border-left-color: var(--sky); }
-        .card-inversiones { border-left-color: var(--pink); }
-        .card-alertas { border-left-color: var(--red); }
+        /* Agent accent colors on hover */
+        .node-financiero:hover, .node-financiero.active { border-color: var(--amber); }
+        .node-contable:hover, .node-contable.active { border-color: var(--emerald); }
+        .node-agenda:hover, .node-agenda.active { border-color: var(--violet); }
+        .node-estadisticas:hover, .node-estadisticas.active { border-color: var(--sky); }
+        .node-inversiones:hover, .node-inversiones.active { border-color: var(--pink); }
+        .node-alertas:hover, .node-alertas.active { border-color: var(--red); }
 
-        /* Flow diagrams */
-        .flow { margin: 28px 0; }
-        .flow-title { font-size: 15px; font-weight: 700; color: var(--gray-900); margin-bottom: 12px; }
-        .flow-title .quote { color: var(--blue); font-style: italic; }
-        .flow-steps {
-            display: flex; align-items: stretch; gap: 0; flex-wrap: wrap;
-        }
-        .flow-step {
-            flex: 1; min-width: 120px; padding: 14px 12px; text-align: center;
-            background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px;
-            font-size: 12px; line-height: 1.5; position: relative;
-        }
-        .flow-step .step-agent { font-weight: 700; color: var(--gray-900); display: block; margin-bottom: 4px; }
-        .flow-arrow {
-            display: flex; align-items: center; padding: 0 6px; font-size: 20px; color: var(--blue); font-weight: 700;
-        }
-        .flow-step-highlight { background: linear-gradient(135deg, #eff6ff, #ecfeff); border-color: var(--blue); }
+        /* Positions */
+        .pos-user { top: 8%; left: 50%; }
+        .pos-center { top: 45%; left: 50%; }
+        .pos-financiero { top: 25%; left: 82%; }
+        .pos-contable { top: 65%; left: 85%; }
+        .pos-agenda { top: 82%; left: 65%; }
+        .pos-estadisticas { top: 82%; left: 35%; }
+        .pos-inversiones { top: 65%; left: 15%; }
+        .pos-alertas { top: 25%; left: 18%; }
 
-        /* Tech stack */
-        .stack-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-        .stack-item {
-            padding: 20px; border-radius: 12px; background: var(--gray-50);
-            border: 1px solid var(--gray-200); text-align: center;
+        /* Detail panel (slide from right) */
+        .panel-overlay {
+            display: none; position: fixed; top: 49px; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.4); z-index: 50;
         }
-        .stack-item .stack-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--gray-500); margin-bottom: 6px; }
-        .stack-item .stack-value { font-size: 14px; font-weight: 700; color: var(--gray-900); }
+        .panel-overlay.open { display: block; }
+        .panel {
+            position: fixed; top: 49px; right: -480px; bottom: 0; width: 460px;
+            background: var(--bg-panel); border-left: 1px solid var(--border);
+            z-index: 60; overflow-y: auto; transition: right 0.3s ease;
+            padding: 32px;
+        }
+        .panel.open { right: 0; }
+        .panel-close {
+            position: absolute; top: 16px; right: 16px; background: none;
+            border: 1px solid var(--border); color: var(--text-muted);
+            width: 32px; height: 32px; border-radius: 8px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; transition: all 0.2s;
+        }
+        .panel-close:hover { background: var(--bg-node); color: var(--text); }
+        .panel-emoji { font-size: 48px; margin-bottom: 16px; }
+        .panel-name { font-size: 24px; font-weight: 800; margin-bottom: 4px; }
+        .panel-tagline { font-size: 14px; color: var(--text-muted); margin-bottom: 24px; }
+        .panel-section { margin-bottom: 24px; }
+        .panel-section h4 {
+            font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px;
+            color: var(--text-muted); margin-bottom: 12px;
+            padding-bottom: 8px; border-bottom: 1px solid var(--border);
+        }
+        .panel-section ul { list-style: none; }
+        .panel-section ul li {
+            font-size: 13px; padding: 6px 0; padding-left: 20px; position: relative;
+            color: var(--text); line-height: 1.5;
+        }
+        .panel-section ul li::before {
+            content: ""; position: absolute; left: 0; top: 12px;
+            width: 8px; height: 8px; border-radius: 50%;
+        }
+        .panel-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+        .panel-tool {
+            font-size: 12px; padding: 6px 14px; border-radius: 8px;
+            background: var(--bg-node); border: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+        .panel-io {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+        }
+        .panel-io-box {
+            padding: 14px; border-radius: 10px; background: var(--bg-node);
+            border: 1px solid var(--border);
+        }
+        .panel-io-box .label {
+            font-size: 10px; text-transform: uppercase; letter-spacing: 1px;
+            color: var(--text-muted); margin-bottom: 8px;
+        }
+        .panel-io-box .value { font-size: 12px; color: var(--text); line-height: 1.6; }
 
-        /* Footer */
-        .footer {
-            text-align: center; padding: 32px 24px; margin-top: 40px;
-            border-top: 2px solid var(--blue); color: var(--gray-500); font-size: 13px;
+        /* Color dots per agent */
+        .dot-amber li::before { background: var(--amber); }
+        .dot-emerald li::before { background: var(--emerald); }
+        .dot-violet li::before { background: var(--violet); }
+        .dot-sky li::before { background: var(--sky); }
+        .dot-pink li::before { background: var(--pink); }
+        .dot-red li::before { background: var(--red); }
+        .dot-blue li::before { background: var(--blue); }
+
+        /* Flow section at bottom */
+        .flows-section {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            background: linear-gradient(transparent, var(--bg) 30%);
+            padding: 60px 24px 24px; z-index: 5;
         }
-        .footer strong { color: var(--blue); }
+        .flows-title {
+            font-size: 11px; text-transform: uppercase; letter-spacing: 2px;
+            color: var(--text-muted); text-align: center; margin-bottom: 16px;
+        }
+        .flows-examples {
+            display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
+        }
+        .flow-chip {
+            font-size: 12px; padding: 8px 16px; border-radius: 20px;
+            background: var(--bg-surface); border: 1px solid var(--border);
+            color: var(--text-muted); cursor: pointer; transition: all 0.2s;
+        }
+        .flow-chip:hover { border-color: var(--blue); color: var(--text); background: var(--bg-node); }
+        .flow-chip.active { border-color: var(--blue); color: var(--sky); background: rgba(59,130,246,0.1); }
 
         /* Responsive */
-        @media (max-width: 900px) {
-            .agents-grid { grid-template-columns: repeat(2, 1fr); }
-            .stack-grid { grid-template-columns: repeat(2, 1fr); }
-        }
         @media (max-width: 768px) {
-            .hero { padding: 40px 20px; }
-            .hero h1 { font-size: 28px; }
-            .metrics { grid-template-columns: 1fr; }
-            .agents-grid { grid-template-columns: 1fr; }
-            .stack-grid { grid-template-columns: 1fr; }
-            .diagram-container { height: auto; max-width: 100%; }
-            .diagram-svg { display: none; }
-            .node {
-                position: relative !important; transform: none !important;
-                top: auto !important; left: auto !important;
-                margin: 8px auto; display: block; max-width: 280px;
-            }
-            .node:hover { transform: translateY(-2px) !important; }
-            .flow-steps { flex-direction: column; }
-            .flow-arrow { justify-content: center; transform: rotate(90deg); padding: 4px 0; }
+            .canvas { height: auto; min-height: calc(100vh - 49px); padding-bottom: 120px; }
+            .node { position: relative !important; transform: none !important; margin: 10px auto; display: block; }
+            .node:hover { transform: scale(1.03) !important; }
+            .node.active { transform: scale(1.03) !important; }
+            .connections { display: none; }
+            .panel { width: 100%; right: -100%; }
+            .flows-section { position: relative; background: var(--bg); padding: 24px; }
         }
 
-        /* Print */
         @media print {
-            .hero { padding: 30px 20px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-            .node, .agent-card, .flow-step, .stack-item { page-break-inside: avoid; }
+            .topbar { position: relative; }
+            .canvas { height: auto; }
             .node { animation: none; }
-            body { font-size: 11px; }
-            section { padding: 24px 0; }
+            .panel-overlay, .panel { display: none !important; }
+            body { background: #fff; color: #333; }
+            .topbar { background: #fff; border-color: #ddd; }
+            .topbar-logo { -webkit-text-fill-color: #2563eb; }
+            .node { background: #f8fafc; border-color: #ddd; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+            .node-name { color: #333; }
         }
     </style>
 </head>
 <body>
 
-<header class="hero">
-    <div class="hero-logo">◆ BEPAMED</div>
-    <h1>Arquitectura Agéntica</h1>
-    <p class="subtitle">Copiloto inteligente para profesionales de la salud</p>
-    <p class="meta">Abril 2026 · v1.0 · Documento Confidencial</p>
-</header>
-
-<div class="container">
-
-<!-- RESUMEN EJECUTIVO -->
-<section>
-    <h2><span>01.</span> Resumen Ejecutivo</h2>
-    <p class="section-sub">Cómo funciona el copiloto de BEPAMED</p>
-    <p style="font-size:15px; max-width:800px; margin-bottom:16px;">
-        BEPAMED utiliza una <strong>arquitectura multi-agente</strong> donde un copiloto central impulsado por inteligencia artificial interpreta las necesidades del profesional de salud y orquesta agentes especializados en tiempo real. Cada agente tiene expertise de dominio específico, herramientas propias y conexiones con sistemas externos.
-    </p>
-    <p style="font-size:15px; max-width:800px; margin-bottom:24px;">
-        En vez de navegar por módulos, el médico simplemente conversa con el copiloto: <em>"¿Cuánto me deben las clínicas?"</em>, <em>"Genera las boletas de este mes"</em>, <em>"¿Cómo voy comparado con el mes pasado?"</em>. El copiloto clasifica la intención, invoca los agentes necesarios, y entrega una respuesta integrada con acciones ejecutables.
-    </p>
-    <div class="metrics">
-        <div class="metric-card">
-            <div class="number">7</div>
-            <div class="label">Agentes Especializados</div>
-        </div>
-        <div class="metric-card">
-            <div class="number">RT</div>
-            <div class="label">Orquestación en Tiempo Real</div>
-        </div>
-        <div class="metric-card">
-            <div class="number">10+</div>
-            <div class="label">Integraciones Externas</div>
-        </div>
+<!-- Top bar -->
+<div class="topbar">
+    <div class="topbar-left">
+        <div class="topbar-logo">◆ BEPAMED</div>
+        <div class="topbar-divider"></div>
+        <div class="topbar-title">Arquitectura Agéntica · Copiloto para Profesionales de la Salud</div>
     </div>
-</section>
-
-<!-- DIAGRAMA -->
-<section>
-    <h2><span>02.</span> Diagrama de Orquestación</h2>
-    <p class="section-sub">El copiloto como hub central que conecta todos los agentes</p>
-
-    <div class="diagram-container">
-        <svg class="diagram-svg" viewBox="0 0 650 650" fill="none">
-            <!-- User to Center -->
-            <line x1="325" y1="56" x2="325" y2="290" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 4"/>
-            <!-- Center to agents -->
-            <line x1="380" y1="325" x2="545" y2="182"/>
-            <line x1="380" y1="340" x2="545" y2="442"/>
-            <line x1="350" y1="375" x2="422" y2="565"/>
-            <line x1="300" y1="375" x2="228" y2="565"/>
-            <line x1="270" y1="340" x2="105" y2="442"/>
-            <line x1="270" y1="325" x2="105" y2="182"/>
-        </svg>
-
-        <div class="node node-user">
-            <span class="emoji">👤</span>
-            <span class="name">Usuario (Médico)</span>
-        </div>
-        <div class="node node-center">
-            <span class="emoji">🧠</span>
-            <span class="name">Copiloto Central</span>
-        </div>
-        <div class="node node-financiero">
-            <span class="emoji">💰</span>
-            <span class="name">Financiero</span>
-        </div>
-        <div class="node node-contable">
-            <span class="emoji">🧾</span>
-            <span class="name">Contable</span>
-        </div>
-        <div class="node node-agenda">
-            <span class="emoji">📅</span>
-            <span class="name">Agenda</span>
-        </div>
-        <div class="node node-estadisticas">
-            <span class="emoji">📊</span>
-            <span class="name">Estadísticas</span>
-        </div>
-        <div class="node node-inversiones">
-            <span class="emoji">📈</span>
-            <span class="name">Inversiones</span>
-        </div>
-        <div class="node node-alertas">
-            <span class="emoji">🔔</span>
-            <span class="name">Alertas</span>
-        </div>
+    <div class="topbar-right">
+        <span class="topbar-badge">● 7 Agentes</span>
+        <span class="topbar-version">v1.0 · Abril 2026</span>
     </div>
-</section>
-
-<!-- DETALLE AGENTES -->
-<section>
-    <h2><span>03.</span> Agentes Especializados</h2>
-    <p class="section-sub">Cada agente tiene responsabilidades, herramientas y conexiones propias</p>
-
-    <div class="agents-grid">
-        <!-- Financiero -->
-        <div class="agent-card card-financiero">
-            <h3><span class="emoji">💰</span>Agente Financiero <span class="badge badge-desarrollo">En Desarrollo</span></h3>
-            <h4>Responsabilidades</h4>
-            <ul>
-                <li>Sincronizar datos del SII (boletas, facturas, F29)</li>
-                <li>Conectar con bancos (movimientos, saldos)</li>
-                <li>Obtener pagos de clínicas y centros</li>
-                <li>Conciliación automática pago ↔ boleta</li>
-                <li>Consultar estado en Isapres/Fonasa</li>
-            </ul>
-            <h4>Herramientas</h4>
-            <div class="tools">
-                <span class="tool-badge">SII API</span>
-                <span class="tool-badge">Puppeteer</span>
-                <span class="tool-badge">APIs Bancarias</span>
-                <span class="tool-badge">Portal Clínicas</span>
-            </div>
-        </div>
-
-        <!-- Contable -->
-        <div class="agent-card card-contable">
-            <h3><span class="emoji">🧾</span>Agente Contable <span class="badge badge-activo">Activo</span></h3>
-            <h4>Responsabilidades</h4>
-            <ul>
-                <li>Emisión de boletas de honorarios</li>
-                <li>Emisión de facturas electrónicas</li>
-                <li>Cálculo de PPM e impuestos</li>
-                <li>Generación de F29 y declaraciones</li>
-                <li>Exportar datos para contador</li>
-            </ul>
-            <h4>Herramientas</h4>
-            <div class="tools">
-                <span class="tool-badge">SII DTE</span>
-                <span class="tool-badge">Motor de Cálculo</span>
-                <span class="tool-badge">PDF Generator</span>
-                <span class="tool-badge">Excel Export</span>
-            </div>
-        </div>
-
-        <!-- Agenda -->
-        <div class="agent-card card-agenda">
-            <h3><span class="emoji">📅</span>Agente Agenda <span class="badge badge-activo">Activo</span></h3>
-            <h4>Responsabilidades</h4>
-            <ul>
-                <li>Gestión agenda multi-clínica</li>
-                <li>Registro de procedimientos realizados</li>
-                <li>Seguimiento de pacientes</li>
-                <li>Sincronización Google Calendar</li>
-                <li>Auto-registro agenda → prestación</li>
-            </ul>
-            <h4>Herramientas</h4>
-            <div class="tools">
-                <span class="tool-badge">Google Calendar</span>
-                <span class="tool-badge">Calendario Interno</span>
-                <span class="tool-badge">Push Notifications</span>
-            </div>
-        </div>
-
-        <!-- Estadísticas -->
-        <div class="agent-card card-estadisticas">
-            <h3><span class="emoji">📊</span>Agente Estadísticas <span class="badge badge-activo">Activo</span></h3>
-            <h4>Responsabilidades</h4>
-            <ul>
-                <li>Análisis de facturación mensual/anual</li>
-                <li>Comparativas entre períodos</li>
-                <li>Rentabilidad por clínica y procedimiento</li>
-                <li>Proyecciones de ingreso</li>
-                <li>Generación de reportes PDF/Excel</li>
-            </ul>
-            <h4>Herramientas</h4>
-            <div class="tools">
-                <span class="tool-badge">Recharts</span>
-                <span class="tool-badge">Motor Analítico</span>
-                <span class="tool-badge">Export PDF/XLS</span>
-            </div>
-        </div>
-
-        <!-- Inversiones -->
-        <div class="agent-card card-inversiones">
-            <h3><span class="emoji">📈</span>Agente Inversiones <span class="badge badge-planificado">Planificado</span></h3>
-            <h4>Responsabilidades</h4>
-            <ul>
-                <li>Gestión patrimonial personalizada</li>
-                <li>Recomendaciones según perfil de riesgo</li>
-                <li>Seguimiento de fondos e inversiones</li>
-                <li>Simulaciones de ahorro</li>
-                <li>Seguros y créditos preferenciales</li>
-            </ul>
-            <h4>Herramientas</h4>
-            <div class="tools">
-                <span class="tool-badge">APIs Mercados</span>
-                <span class="tool-badge">Simulador</span>
-                <span class="tool-badge">Perfil de Riesgo</span>
-            </div>
-        </div>
-
-        <!-- Alertas -->
-        <div class="agent-card card-alertas">
-            <h3><span class="emoji">🔔</span>Agente Alertas <span class="badge badge-activo">Activo</span></h3>
-            <h4>Responsabilidades</h4>
-            <ul>
-                <li>Prestaciones pendientes +30 días</li>
-                <li>Boletas sin emitir</li>
-                <li>Vencimiento declaraciones SII</li>
-                <li>Pagos próximos por cobrar</li>
-                <li>Detección de anomalías</li>
-            </ul>
-            <h4>Herramientas</h4>
-            <div class="tools">
-                <span class="tool-badge">Motor de Reglas</span>
-                <span class="tool-badge">Notificaciones</span>
-                <span class="tool-badge">Cron Jobs</span>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- FLUJOS -->
-<section>
-    <h2><span>04.</span> Flujos de Orquestación</h2>
-    <p class="section-sub">Ejemplos concretos de cómo el copiloto orquesta los agentes</p>
-
-    <div class="flow">
-        <div class="flow-title">Ejemplo 1: <span class="quote">"¿Cuánto me deben las clínicas?"</span></div>
-        <div class="flow-steps">
-            <div class="flow-step">
-                <span class="step-agent">👤 Usuario</span>
-                Pregunta en el chat
-            </div>
-            <div class="flow-arrow">→</div>
-            <div class="flow-step flow-step-highlight">
-                <span class="step-agent">🧠 Copiloto</span>
-                Clasifica: consulta financiera + contable
-            </div>
-            <div class="flow-arrow">→</div>
-            <div class="flow-step">
-                <span class="step-agent">💰 Financiero + 🧾 Contable</span>
-                Prestaciones pendientes por clínica + boletas emitidas
-            </div>
-            <div class="flow-arrow">→</div>
-            <div class="flow-step flow-step-highlight">
-                <span class="step-agent">🧠 Copiloto</span>
-                "Alemana: $220K · UC: $530K. ¿Genero las boletas?"
-            </div>
-        </div>
-    </div>
-
-    <div class="flow">
-        <div class="flow-title">Ejemplo 2: <span class="quote">"Genera las boletas de este mes"</span></div>
-        <div class="flow-steps">
-            <div class="flow-step">
-                <span class="step-agent">👤 Usuario</span>
-                Solicita acción
-            </div>
-            <div class="flow-arrow">→</div>
-            <div class="flow-step flow-step-highlight">
-                <span class="step-agent">🧠 Copiloto</span>
-                Clasifica: facturación
-            </div>
-            <div class="flow-arrow">→</div>
-            <div class="flow-step">
-                <span class="step-agent">🧾 Contable</span>
-                Agrupa por clínica, genera documentos
-            </div>
-            <div class="flow-arrow">→</div>
-            <div class="flow-step">
-                <span class="step-agent">💰 Financiero</span>
-                Valida datos SII
-            </div>
-            <div class="flow-arrow">→</div>
-            <div class="flow-step flow-step-highlight">
-                <span class="step-agent">🧠 Copiloto</span>
-                "Generé 3 boletas por $750K total"
-            </div>
-        </div>
-    </div>
-
-    <div class="flow">
-        <div class="flow-title">Ejemplo 3: <span class="quote">Flujo Proactivo (sin pregunta del usuario)</span></div>
-        <div class="flow-steps">
-            <div class="flow-step">
-                <span class="step-agent">🔔 Alertas</span>
-                Cron diario: detecta 5 prestaciones +30 días
-            </div>
-            <div class="flow-arrow">→</div>
-            <div class="flow-step flow-step-highlight">
-                <span class="step-agent">🧠 Copiloto</span>
-                Genera alerta contextual
-            </div>
-            <div class="flow-arrow">→</div>
-            <div class="flow-step">
-                <span class="step-agent">📱 Feed</span>
-                "5 prestaciones vencidas por $445K" [Generar boletas →]
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- STACK -->
-<section>
-    <h2><span>05.</span> Stack Técnico</h2>
-    <p class="section-sub">Tecnologías que soportan la arquitectura</p>
-
-    <div class="stack-grid">
-        <div class="stack-item">
-            <div class="stack-label">Orquestador</div>
-            <div class="stack-value">Claude API + Tool Use</div>
-        </div>
-        <div class="stack-item">
-            <div class="stack-label">Agentes</div>
-            <div class="stack-value">Vercel Serverless + Supabase Edge</div>
-        </div>
-        <div class="stack-item">
-            <div class="stack-label">Base de Datos</div>
-            <div class="stack-value">Supabase PostgreSQL + RLS</div>
-        </div>
-        <div class="stack-item">
-            <div class="stack-label">Frontend</div>
-            <div class="stack-value">React 18 + TypeScript + shadcn/ui</div>
-        </div>
-        <div class="stack-item">
-            <div class="stack-label">Integraciones</div>
-            <div class="stack-value">SII · Bancos · Google Calendar · Isapres</div>
-        </div>
-        <div class="stack-item">
-            <div class="stack-label">Seguridad</div>
-            <div class="stack-value">Row Level Security · JWT · Zod</div>
-        </div>
-    </div>
-</section>
-
 </div>
 
-<footer class="footer">
-    <strong>BEPAMED</strong> © 2026 · Documento Confidencial<br>
-    <span style="font-size:11px; margin-top:8px; display:inline-block;">Para exportar a PDF: Ctrl+P → Guardar como PDF</span>
-</footer>
+<!-- Canvas -->
+<div class="canvas" id="canvas">
+
+    <!-- SVG Connections -->
+    <svg class="connections" id="connections" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+        <!-- User → Center -->
+        <line class="conn-line conn-line-active" x1="500" y1="105" x2="500" y2="400"/>
+        <!-- Center → Agents -->
+        <line class="conn-line" x1="540" y1="430" x2="800" y2="250" id="line-financiero"/>
+        <line class="conn-line" x1="550" y1="460" x2="830" y2="650" id="line-contable"/>
+        <line class="conn-line" x1="520" y1="490" x2="650" y2="800" id="line-agenda"/>
+        <line class="conn-line" x1="480" y1="490" x2="350" y2="800" id="line-estadisticas"/>
+        <line class="conn-line" x1="450" y1="460" x2="170" y2="650" id="line-inversiones"/>
+        <line class="conn-line" x1="460" y1="430" x2="200" y2="250" id="line-alertas"/>
+    </svg>
+
+    <!-- Nodes -->
+    <div class="node node-user pos-user">
+        <span class="node-emoji">👤</span>
+        <span class="node-name">Médico / Especialista</span>
+    </div>
+
+    <div class="node node-center pos-center">
+        <span class="node-emoji">🧠</span>
+        <span class="node-name">Copiloto Central</span>
+        <span class="node-status status-activo">ORQUESTADOR</span>
+    </div>
+
+    <div class="node node-financiero pos-financiero" onclick="openPanel('financiero')">
+        <span class="node-emoji">💰</span>
+        <span class="node-name">Financiero</span>
+        <span class="node-status status-desarrollo">En Desarrollo</span>
+    </div>
+
+    <div class="node node-contable pos-contable" onclick="openPanel('contable')">
+        <span class="node-emoji">🧾</span>
+        <span class="node-name">Contable</span>
+        <span class="node-status status-activo">Activo</span>
+    </div>
+
+    <div class="node node-agenda pos-agenda" onclick="openPanel('agenda')">
+        <span class="node-emoji">📅</span>
+        <span class="node-name">Agenda</span>
+        <span class="node-status status-activo">Activo</span>
+    </div>
+
+    <div class="node node-estadisticas pos-estadisticas" onclick="openPanel('estadisticas')">
+        <span class="node-emoji">📊</span>
+        <span class="node-name">Estadísticas</span>
+        <span class="node-status status-activo">Activo</span>
+    </div>
+
+    <div class="node node-inversiones pos-inversiones" onclick="openPanel('inversiones')">
+        <span class="node-emoji">📈</span>
+        <span class="node-name">Inversiones</span>
+        <span class="node-status status-planificado">Planificado</span>
+    </div>
+
+    <div class="node node-alertas pos-alertas" onclick="openPanel('alertas')">
+        <span class="node-emoji">🔔</span>
+        <span class="node-name">Alertas</span>
+        <span class="node-status status-activo">Activo</span>
+    </div>
+
+    <div class="node pos-center" style="top:45%;left:50%;pointer-events:none;background:transparent;border:none;box-shadow:none;min-width:auto;padding:0;" onclick="">
+    </div>
+
+    <!-- Flow chips at bottom -->
+    <div class="flows-section">
+        <div class="flows-title">Ejemplos de flujo</div>
+        <div class="flows-examples">
+            <div class="flow-chip" onclick="openPanel('flow1')">💬 "¿Cuánto me deben las clínicas?"</div>
+            <div class="flow-chip" onclick="openPanel('flow2')">🧾 "Genera las boletas de este mes"</div>
+            <div class="flow-chip" onclick="openPanel('flow3')">🔔 Alerta proactiva automática</div>
+        </div>
+    </div>
+</div>
+
+<!-- Overlay -->
+<div class="panel-overlay" id="overlay" onclick="closePanel()"></div>
+
+<!-- Detail Panel -->
+<div class="panel" id="panel">
+    <button class="panel-close" onclick="closePanel()">✕</button>
+    <div id="panel-content"></div>
+</div>
+
+<script>
+const agents = {
+    financiero: {
+        emoji: '💰', name: 'Agente Financiero', color: 'amber',
+        tagline: 'Conexión con SII, bancos y clínicas para gestión financiera integral',
+        status: 'En Desarrollo', statusClass: 'status-desarrollo',
+        responsabilidades: [
+            'Sincronizar datos del SII (boletas, facturas, F29)',
+            'Conectar con bancos para obtener movimientos y saldos',
+            'Obtener pagos pendientes de clínicas y centros médicos',
+            'Conciliación automática: pago bancario ↔ boleta emitida',
+            'Consultar estado de bonificaciones en Isapres y Fonasa'
+        ],
+        tools: ['SII API', 'Puppeteer', 'APIs Bancarias', 'Portal Clínicas', 'Isapres'],
+        input: 'RUT, clave tributaria, credenciales bancarias, período de consulta',
+        output: 'Movimientos sincronizados, saldos, boletas SII, estado de pagos'
+    },
+    contable: {
+        emoji: '🧾', name: 'Agente Contable', color: 'emerald',
+        tagline: 'Emisión de documentos tributarios y gestión de impuestos',
+        status: 'Activo', statusClass: 'status-activo',
+        responsabilidades: [
+            'Emisión de boletas de honorarios electrónicas',
+            'Emisión de facturas electrónicas a clínicas',
+            'Cálculo automático de PPM (Pagos Provisionales Mensuales)',
+            'Generación de formulario F29 y declaraciones juradas',
+            'Exportar libro de ventas y datos para el contador'
+        ],
+        tools: ['SII DTE', 'Motor de Cálculo', 'PDF Generator', 'Excel Export'],
+        input: 'Prestaciones del período, tasas impositivas, datos del emisor',
+        output: 'Boletas/facturas emitidas, cálculo de PPM, reportes contables'
+    },
+    agenda: {
+        emoji: '📅', name: 'Agente Agenda', color: 'violet',
+        tagline: 'Gestión de agenda multi-clínica y registro de procedimientos',
+        status: 'Activo', statusClass: 'status-activo',
+        responsabilidades: [
+            'Gestionar agenda médica en múltiples clínicas simultáneamente',
+            'Registrar procedimientos realizados con detalle clínico',
+            'Seguimiento de pacientes y sus historiales',
+            'Sincronización bidireccional con Google Calendar',
+            'Auto-conversión: cita completada → prestación registrada'
+        ],
+        tools: ['Google Calendar API', 'Calendario Interno', 'Push Notifications'],
+        input: 'Fecha, clínica, tipo de procedimiento, datos del paciente',
+        output: 'Eventos creados, prestaciones auto-registradas, recordatorios'
+    },
+    estadisticas: {
+        emoji: '📊', name: 'Agente Estadísticas', color: 'sky',
+        tagline: 'Análisis de datos, tendencias y generación de reportes',
+        status: 'Activo', statusClass: 'status-activo',
+        responsabilidades: [
+            'Análisis de facturación mensual, trimestral y anual',
+            'Comparativas de rendimiento entre períodos',
+            'Rentabilidad por clínica y por tipo de procedimiento',
+            'Proyecciones de ingreso basadas en tendencias históricas',
+            'Generación de reportes en PDF, Excel y CSV'
+        ],
+        tools: ['Recharts', 'Motor Analítico', 'Export PDF/XLS', 'ML Forecast'],
+        input: 'Prestaciones históricas, datos financieros, período de análisis',
+        output: 'Gráficos, resumen estadístico, proyecciones, reportes exportables'
+    },
+    inversiones: {
+        emoji: '📈', name: 'Agente Inversiones', color: 'pink',
+        tagline: 'Gestión patrimonial y recomendaciones de inversión',
+        status: 'Planificado', statusClass: 'status-planificado',
+        responsabilidades: [
+            'Gestión patrimonial personalizada para profesionales médicos',
+            'Recomendaciones de inversión según perfil de riesgo',
+            'Seguimiento de fondos, club deals y oportunidades',
+            'Simulaciones de ahorro e inversión a largo plazo',
+            'Gestión de seguros y acceso a créditos preferenciales'
+        ],
+        tools: ['APIs de Mercados', 'Simulador Financiero', 'Perfil de Riesgo'],
+        input: 'Patrimonio actual, perfil de riesgo, objetivos financieros',
+        output: 'Recomendaciones, simulaciones, alertas de oportunidades'
+    },
+    alertas: {
+        emoji: '🔔', name: 'Agente Alertas', color: 'red',
+        tagline: 'Monitoreo proactivo y notificaciones inteligentes',
+        status: 'Activo', statusClass: 'status-activo',
+        responsabilidades: [
+            'Detectar prestaciones pendientes de cobro hace más de 30 días',
+            'Identificar prestaciones sin boleta emitida',
+            'Alertar sobre vencimiento de declaraciones SII (F29)',
+            'Notificar pagos próximos por cobrar según fecha estimada',
+            'Detectar anomalías en patrones de facturación'
+        ],
+        tools: ['Motor de Reglas', 'Notificaciones Push', 'Cron Jobs', 'Email'],
+        input: 'Prestaciones con fechas, estados, umbrales configurados',
+        output: 'Alertas priorizadas en el feed del copiloto'
+    },
+    flow1: {
+        emoji: '💬', name: 'Flujo: Consulta Financiera', color: 'blue',
+        tagline: '"¿Cuánto me deben las clínicas?"',
+        isFlow: true,
+        steps: [
+            { agent: '👤 Usuario', text: 'Pregunta en el chat del copiloto' },
+            { agent: '🧠 Copiloto', text: 'Clasifica intención: consulta financiera + contable', highlight: true },
+            { agent: '💰 Financiero', text: 'Obtiene prestaciones pendientes agrupadas por clínica' },
+            { agent: '🧾 Contable', text: 'Cruza con boletas emitidas vs pendientes de emisión' },
+            { agent: '🧠 Copiloto', text: 'Combina datos y sugiere acción: "Clínica Alemana: $220K · Hospital UC: $530K. ¿Genero las boletas?"', highlight: true }
+        ]
+    },
+    flow2: {
+        emoji: '🧾', name: 'Flujo: Facturación', color: 'emerald',
+        tagline: '"Genera las boletas de este mes"',
+        isFlow: true,
+        steps: [
+            { agent: '👤 Usuario', text: 'Solicita generar boletas del mes' },
+            { agent: '🧠 Copiloto', text: 'Clasifica intención: facturación masiva', highlight: true },
+            { agent: '🧾 Contable', text: 'Agrupa prestaciones por clínica y genera documentos tributarios' },
+            { agent: '💰 Financiero', text: 'Valida datos del contribuyente en el SII' },
+            { agent: '🧠 Copiloto', text: 'Confirma: "Generé 3 boletas por $750K. Clínica Alemana $220K, UC $350K, Las Condes $180K"', highlight: true }
+        ]
+    },
+    flow3: {
+        emoji: '🔔', name: 'Flujo: Alerta Proactiva', color: 'red',
+        tagline: 'Sin intervención del usuario',
+        isFlow: true,
+        steps: [
+            { agent: '🔔 Alertas', text: 'Cron diario detecta 5 prestaciones con más de 30 días pendientes' },
+            { agent: '🧠 Copiloto', text: 'Genera alerta contextualizada con monto total y desglose', highlight: true },
+            { agent: '📱 Feed', text: 'Muestra en el dashboard: "Tienes 5 prestaciones vencidas por $445K" con botón [Generar boletas →]' }
+        ]
+    }
+};
+
+function openPanel(id) {
+    const agent = agents[id];
+    if (!agent) return;
+
+    // Set active state on node
+    document.querySelectorAll('.node').forEach(n => n.classList.remove('active'));
+    const nodeEl = document.querySelector('.node-' + id);
+    if (nodeEl) nodeEl.classList.add('active');
+
+    // Highlight connection line
+    document.querySelectorAll('.conn-line').forEach(l => l.classList.remove('conn-line-active'));
+    const line = document.getElementById('line-' + id);
+    if (line) line.classList.add('conn-line-active');
+    // Keep user→center line active
+    document.querySelector('.connections line:first-child').classList.add('conn-line-active');
+
+    let html = '';
+
+    if (agent.isFlow) {
+        // Flow panel
+        html = `
+            <div class="panel-emoji">${agent.emoji}</div>
+            <div class="panel-name">${agent.name}</div>
+            <div class="panel-tagline">${agent.tagline}</div>
+            <div class="panel-section">
+                <h4>Flujo de Orquestación</h4>
+                ${agent.steps.map((s, i) => `
+                    <div style="display:flex;gap:12px;margin-bottom:16px;align-items:flex-start;">
+                        <div style="min-width:28px;height:28px;border-radius:50%;background:${s.highlight ? 'rgba(59,130,246,0.2)' : 'var(--bg-node)'};border:1px solid ${s.highlight ? 'var(--blue)' : 'var(--border)'};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:${s.highlight ? 'var(--sky)' : 'var(--text-muted)'};">${i + 1}</div>
+                        <div>
+                            <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:2px;">${s.agent}</div>
+                            <div style="font-size:13px;color:var(--text-muted);line-height:1.5;">${s.text}</div>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    } else {
+        // Agent panel
+        const dotClass = 'dot-' + agent.color;
+        html = `
+            <div class="panel-emoji">${agent.emoji}</div>
+            <div class="panel-name">${agent.name}</div>
+            <div class="panel-tagline">${agent.tagline}</div>
+            <span class="node-status ${agent.statusClass}" style="margin-bottom:24px;display:inline-block;">${agent.status}</span>
+
+            <div class="panel-section">
+                <h4>Responsabilidades</h4>
+                <ul class="${dotClass}">
+                    ${agent.responsabilidades.map(r => `<li>${r}</li>`).join('')}
+                </ul>
+            </div>
+
+            <div class="panel-section">
+                <h4>Herramientas y Conexiones</h4>
+                <div class="panel-tools">
+                    ${agent.tools.map(t => `<span class="panel-tool">${t}</span>`).join('')}
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h4>Entrada / Salida</h4>
+                <div class="panel-io">
+                    <div class="panel-io-box">
+                        <div class="label">→ Input</div>
+                        <div class="value">${agent.input}</div>
+                    </div>
+                    <div class="panel-io-box">
+                        <div class="label">← Output</div>
+                        <div class="value">${agent.output}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    document.getElementById('panel-content').innerHTML = html;
+    document.getElementById('panel').classList.add('open');
+    document.getElementById('overlay').classList.add('open');
+}
+
+function closePanel() {
+    document.getElementById('panel').classList.remove('open');
+    document.getElementById('overlay').classList.remove('open');
+    document.querySelectorAll('.node').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.conn-line').forEach(l => l.classList.remove('conn-line-active'));
+    document.querySelector('.connections line:first-child').classList.add('conn-line-active');
+}
+</script>
 
 </body>
 </html>
